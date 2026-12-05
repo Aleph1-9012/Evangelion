@@ -1,8 +1,36 @@
 # Console boot messages
 
-Every installation uses a graphical theme for choosing an OS, then switches to a full-screen console when an entry starts. GRUB displays the selected entry name or, for native Fedora Linux entries, its boot ID. Linux entries show kernel, initramfs and system startup messages as the OS produces them. There is no added sleep, animation or progress simulation.
+By default, the graphical OS menu switches to a full-screen console when an entry starts. GRUB displays the selected entry name or, for native Fedora Linux entries, its boot ID. Linux entries show kernel, initramfs and system startup messages as the OS produces them. There is no added sleep, animation or progress simulation.
 
 All eight themes use the same installer and boot helper. New themes listed in `themes/catalog.json` inherit the handoff. The theme files give GRUB's terminal the full screen, which also prevents the small empty rectangle during stock GRUB's initial clear.
+
+## Choose the boot display
+
+Use the distribution's normal boot display after selecting an entry with this command.
+
+```sh
+sudo eva refresh --boot-display system
+```
+
+The graphical menu stays active for OS selection. In `system` mode, Evangelion
+leaves boot-entry commands and kernel display arguments as the distribution
+generated them. The distribution controls its loading messages and splash.
+Evangelion's `Starting …` banner and forced console switch are disabled.
+Kernel and initramfs loading still take time.
+
+Restore the default full-screen console behavior with this command.
+
+```sh
+sudo eva refresh --boot-display console
+```
+
+You can also pass `--boot-display system` when installing or switching a theme,
+for example `sudo ./install.sh ramiel 1080p --boot-display system`.
+`sudo eva status` shows the saved setting. Theme changes and kernel refreshes
+keep that setting unless you choose another value. Rollback restores the
+boot-display setting saved with the previous theme choice. Refreshing only
+the boot display preserves the existing theme rollback slot.
+Existing installations and new installs use `console` by default.
 
 ## Adding future themes
 
@@ -21,9 +49,11 @@ Each profile also supplies a one-pixel desktop image in its padding color.
 GRUB 2.12 requires this image to avoid a bitmap error when opening submenus.
 The artwork remains a separate, centered image at the profile's native size.
 
-Package the matching terminal font with each profile and refresh its asset hashes. The graphical menu must switch to real console output when an entry starts, with no added delay. Keep this behaviour in the shared boot helper so fixes apply to every theme. Check each new profile's menu and boot handoff in a VM before release.
+Package the matching terminal font with each profile and refresh its asset hashes. In the default `console` mode, the graphical menu must switch to real console output when an entry starts, with no added delay. Keep this behaviour in the shared boot helper so fixes apply to every theme. Check each new profile's menu and boot handoff in a VM before release.
 
 ## What changes
+
+The following boot-entry changes apply in `console` mode.
 
 The installer keeps the original `/etc/grub.d/` scripts. Its managed block in `/etc/default/grub` directs GNU `grub-mkconfig` through `/var/lib/evangelion-grub/boot/grub.d/00_console`. This proxy runs the original scripts in their usual order, then processes their output. Kernel updates that run `grub-mkconfig` therefore keep the handoff and read the current boot images.
 
@@ -50,7 +80,7 @@ uses the selected theme. Native BLS entries supply their own classes, so the
 number badges in Ayanami and SEELE are available only for explicit entries
 whose row number is known.
 
-When a Fedora type-1 Linux entry calls `load_video`, the boot helper
+In `console` mode, when a Fedora type-1 Linux entry calls `load_video`, the boot helper
 switches GRUB to the full-screen firmware console and prints the selected
 boot ID. Fedora then loads the kernel and initrd. Fedora's existing command
 line controls verbosity, Plymouth and console routing. An entry with

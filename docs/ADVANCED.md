@@ -1,6 +1,6 @@
 # Installation and restoration
 
-The themes use GRUB 2's graphical theme format. The Linux installer requires Bash, awk, coreutils, find, grep, diff, flock and an existing GRUB installation with `/etc/default/grub` and `/etc/grub.d/00_header`. Python and jq are not required. It detects `/boot/grub/grub.cfg` or `/boot/grub2/grub.cfg`, and accepts either `grub-mkconfig` / `grub-script-check` or `grub2-mkconfig` / `grub2-script-check`. It does not install GRUB, change firmware entries, install wallpapers, or reboot. It changes Linux display arguments in generated entries to show live boot messages, as described in [boot behaviour](BOOT_CONSOLE.md).
+The themes use GRUB 2's graphical theme format. The Linux installer requires Bash, awk, coreutils, find, grep, diff, flock and an existing GRUB installation with `/etc/default/grub` and `/etc/grub.d/00_header`. Python and jq are not required. It detects `/boot/grub/grub.cfg` or `/boot/grub2/grub.cfg`, and accepts either `grub-mkconfig` / `grub-script-check` or `grub2-mkconfig` / `grub2-script-check`. It does not install GRUB, change firmware entries, install wallpapers, or reboot. By default, it changes Linux display arguments in generated entries to show live boot messages. Use `--boot-display system` for the distribution's normal boot display. See [boot behaviour](BOOT_CONSOLE.md#choose-the-boot-display).
 
 The installer preserves your existing timeout, default boot entry and menu-generation scripts.
 
@@ -190,7 +190,7 @@ fi
 
 Prior assignments remain in place. The last managed assignments suppress early theme loading and request the visible menu; `/etc/grub.d/99_evangelion` then selects the theme after the exact mode initializes. The hook normally loads the distro's Unicode font and the profile's PF2 fonts from disk. Keep the distro's Unicode font installed for the console and editor. Fedora with Secure Boot uses fonts embedded in the EFI image. [Fedora Secure Boot fonts](#fedora-secure-boot-fonts)
 
-The shared console generator adds the handoff to generated boot entries during installation and later `grub-mkconfig` runs. It calls the original scripts in order and preserves their files. All themes inherit this behaviour through the installer. The console handoff does not require patched GRUB binaries or modules. Soryu separately includes a native module for its horizontal card menu.
+In `console` mode, the shared generator adds the handoff to generated boot entries during installation and later `grub-mkconfig` runs. In `system` mode, it preserves their boot commands and kernel arguments. It calls the original scripts in order and preserves their files. All themes inherit this behaviour through the installer. The console handoff does not require patched GRUB binaries or modules. Soryu separately includes a native module for its horizontal card menu.
 
 The installer owns these locations:
 
@@ -233,7 +233,7 @@ sudo eva rollback --dry-run
 sudo eva rollback
 ```
 
-Rollback restores the previous Evangelion theme, profile and graphics mode from its verified runtime snapshot. It regenerates configuration using the current system, preserving unrelated settings and boot-entry changes. The outgoing choice becomes the single previous snapshot, so another rollback switches back. A failed rollback restores the state from before that operation.
+Rollback restores the previous Evangelion theme, profile, graphics mode and boot-display setting from its verified runtime snapshot. It regenerates configuration using the current system, preserving unrelated settings and boot-entry changes. The outgoing choice becomes the single previous snapshot, so another rollback switches back. A failed rollback restores the state from before that operation.
 
 Manually reapplying the same theme after its runtime files change saves the
 old version in that rollback slot. An unchanged selection keeps the slot

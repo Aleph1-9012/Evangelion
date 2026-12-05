@@ -43,7 +43,7 @@ Usage:
   eva list
   sudo eva status
   sudo eva rollback
-  sudo eva refresh
+  sudo eva refresh [--boot-display console|system]
   sudo eva uninstall
 
 Themes:   see eva list
@@ -51,6 +51,7 @@ Profiles: 720p, 1080p, 1440p
 
 Options:
   --gfxmode WIDTHxHEIGHT  Choose one exact firmware mode
+  --boot-display MODE    console (default) or the system's normal boot display
   --dry-run              Preview changes without applying them
   --no-apply             Install only the command and catalog with install.sh
   --grub-dir DIRECTORY   Select /boot/grub or /boot/grub2 if both exist
@@ -136,6 +137,7 @@ status() {
     printf 'Configured theme: %s\n' "$(theme_name "$(record get theme <<< "$STATE_DATA")")"
     printf 'Display profile: %s\n' "$(record get profile <<< "$STATE_DATA")"
     printf 'Requested graphics mode: %s\n' "$(record get gfxmode <<< "$STATE_DATA")"
+    printf 'Boot display: %s\n' "$(record get boot_display console <<< "$STATE_DATA")"
     previous=$(record get previous null <<< "$STATE_DATA")
     if [[ $previous == null ]]; then printf 'Previous choice: none; uninstall restores the prior GRUB appearance.\n'; else
         printf 'Previous choice: %s, %s, %s\n' "$(theme_name "$(record get theme <<< "$previous")")" "$(record get profile <<< "$previous")" "$(record get gfxmode <<< "$previous")"
@@ -157,10 +159,13 @@ eva_main() {
             --quiet) QUIET=1;;
             --no-apply) no_apply=1;;
             --install-manager) DEPLOY=1;;
-            --root|--source|--generator|--gfxmode|--theme|--profile|--grub-dir)
+            --root|--source|--generator|--gfxmode|--theme|--profile|--grub-dir|--boot-display)
                 (($#)) || die "$arg requires a value"
                 case $arg in
                     --grub-dir) GRUB_DIR_OPTION=$1;;
+                    --boot-display)
+                        [[ -z $BOOT_DISPLAY ]] || die 'Supply boot display once'
+                        case $1 in console|system) BOOT_DISPLAY=$1;; *) die '--boot-display must be console or system';; esac;;
                     --root) ROOT=$1;; --source) SOURCE=$1;; --generator) GENERATOR=$1;; --gfxmode) MODE=$1;;
                     --theme) [[ -z $named_theme ]] || die 'Supply theme once'; named_theme=$1;;
                     --profile) [[ -z $named_profile ]] || die 'Supply profile once'; named_profile=$1;;
@@ -184,9 +189,10 @@ eva_main() {
     if [[ $command != install && $command != set && ( -n $THEME || -n $PROFILE ) ]]; then die "$command does not take a theme or profile."; fi
     if ((no_apply)); then
         [[ $command == install ]] || die '--no-apply is only for install.sh.'
-        [[ -z $THEME && -z $PROFILE && -z $MODE ]] || die '--no-apply cannot be combined with a theme, profile or graphics mode.'
+        [[ -z $THEME && -z $PROFILE && -z $MODE && -z $BOOT_DISPLAY ]] || die '--no-apply cannot be combined with a theme, profile, graphics mode or boot display.'
     fi
     if [[ -n $MODE && $command != set && $command != choose && $command != install ]]; then die "$command does not take --gfxmode."; fi
+    if [[ -n $BOOT_DISPLAY && $command != set && $command != choose && $command != install && $command != refresh ]]; then die "$command does not take --boot-display."; fi
     init_workspace
     case $command in
         list)
@@ -198,7 +204,7 @@ eva_main() {
         rollback|uninstall|setup|refresh) ACTION=$command; run_operation; return;;
     esac
     if [[ $command == install ]] && { ((no_apply)) || [[ -z $THEME && -z $PROFILE && ( ! -t 0 || ! -t 1 ) ]]; }; then
-        [[ -z $MODE ]] || die 'Noninteractive installation with --gfxmode requires a theme and profile.'
+        [[ -z $MODE && -z $BOOT_DISPLAY ]] || die 'Noninteractive installation with --gfxmode or --boot-display requires a theme and profile.'
         ACTION=setup; run_operation
         if ((!DRY_RUN)); then printf '\nEvangelion theme manager is installed. GRUB appearance is unchanged.\nChoose a theme with: sudo eva\n'; fi
         return

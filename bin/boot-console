@@ -86,17 +86,20 @@ if [[ ${1:-} == loader ]]; then
     exit
 fi
 
-(($#>=2)) || die 'Usage: boot-console filter|generate PATH [--root DIRECTORY] [--numbered]'
+(($#>=2)) || die 'Usage: boot-console filter|generate PATH [--root DIRECTORY] [--numbered] [--boot-display console|system]'
 action=$1 input=$2;shift 2
 root=/ numbered=${EVANGELION_NUMBERED_MENU:-0}
+boot_display=${EVANGELION_BOOT_DISPLAY:-console}
 while (($#)); do
     case $1 in
         --root) (($#>=2)) || die '--root requires a directory';root=$2;shift 2;;
         --numbered) numbered=1;shift;;
+        --boot-display) (($#>=2)) || die '--boot-display requires a value';boot_display=$2;shift 2;;
         *) die "Unknown option: $1";;
     esac
 done
-filter() { awk -f "$HERE/boot-console.awk" -- "$root" "$numbered" "$HERE/boot-console" < "$1"; }
+case $boot_display in console|system) ;; *) die 'Boot display must be console or system';; esac
+filter() { awk -f "$HERE/boot-console.awk" -- "$root" "$numbered" "$HERE/boot-console" "$boot_display" < "$1"; }
 case $action in
     filter) filter "$input";;
     generate)

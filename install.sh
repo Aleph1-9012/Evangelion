@@ -21,6 +21,7 @@ Run ./bin/eva list for available themes. Profiles are 720p, 1080p and 1440p.
 
 Options:
   --gfxmode WIDTHxHEIGHT  Choose an exact firmware graphics mode
+  --boot-display MODE    console (default) or the system's normal boot display
   --grub-dir DIRECTORY   Select /boot/grub or /boot/grub2 if both exist
   --dry-run              Preview changes without writing files
   --no-apply             Install only the eva command and theme catalog

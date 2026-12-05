@@ -42,7 +42,7 @@ Requires **Linux** with **GRUB 2**, **Bash**, **awk** and standard Linux command
 
 The installer detects `/boot/grub` or `/boot/grub2` and the available GRUB tools. Soryu uses the console menu instead of its cards on GRUB 2.16. See the [compatibility details](docs/ADVANCED.md) for supported versions and platforms.
 
-On Fedora, GRUB reads the live BLS entries at boot, including newly installed kernels. Selecting a Fedora Linux entry opens the full-screen console. The entry’s kernel arguments control which messages appear. See [Fedora BLS entries](docs/BOOT_CONSOLE.md#fedora-bls-entries).
+On Fedora, GRUB reads the live BLS entries at boot, including newly installed kernels. By default, selecting a Fedora Linux entry opens the full-screen console. The entry’s kernel arguments control which messages appear. See [Fedora BLS entries](docs/BOOT_CONSOLE.md#fedora-bls-entries).
 
 On a 1080p display, Fedora 45 users who want larger Ramiel labels with Secure Boot can choose the 720p profile. A display that scales the menu to fill the screen brings the labels close to their original size. See [Fedora Secure Boot fonts](docs/ADVANCED.md#fedora-secure-boot-fonts).
 
@@ -57,6 +57,8 @@ Choose a theme and resolution: **720p**, **1080p** or **1440p**. After installat
 Larger display modes can use the 1440p design centered with padding. See the [installation guide](docs/ADVANCED.md) for display options.
 
 Selecting an OS switches to a full-screen console with live boot messages. This is the default for every theme and works with stock GRUB. See [boot behaviour and compatibility](docs/BOOT_CONSOLE.md).
+
+To use your distribution's normal boot display after selection, run `sudo eva refresh --boot-display system`. Return to full-screen messages with `sudo eva refresh --boot-display console`.
 
 ## Switch themes
 

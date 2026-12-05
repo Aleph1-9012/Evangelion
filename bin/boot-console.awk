@@ -5,9 +5,11 @@ BEGIN {
     root = ARGV[1]
     numbered = ARGV[2]
     helper = ARGV[3]
+    boot_display = ARGV[4]
     delete ARGV[1]
     delete ARGV[2]
     delete ARGV[3]
+    delete ARGV[4]
     marker = "# Evangelion console handoff v1"
     visible = "loglevel=7 systemd.show_status=1 rd.systemd.show_status=1 rd.udev.log_level=info udev.log_level=info vt.global_cursor_default=1 plymouth.enable=0 rd.plymouth=0"
     split("quiet splash rhgb disablehooks " visible, keys, " ")
@@ -21,7 +23,7 @@ BEGIN {
     }
     # Fedora calls load_video both during menu setup and from each native Linux entry.
     bls_handoff = "\n  # Evangelion live BLS console handoff\n  if [ -n \"$chosen\" ]; then\n    terminal_output console\n    echo \"Starting $chosen...\"\n  fi\n"
-    result = transform(source)
+    result = boot_display == "system" ? source : transform(source)
     if (numbered == 1) {
         result = number_entries(result)
     }

@@ -36,6 +36,7 @@ BEGIN {
         put(id, "theme", node("string", args[3]))
         put(id, "profile", node("string", args[4]))
         put(id, "gfxmode", node("string", args[5]))
+        put(id, "boot_display", node("string", args[8] == "" ? "console" : args[8]))
         put(id, "hook_hash", node("string", args[6]))
         put(id, "added_newline", node("boolean", args[7]))
         put(id, "block", node("string", read_file(work "/block")))
@@ -141,13 +142,15 @@ BEGIN {
         print encode(result)
     } else if (op == "same-choice") {
         expected = parse(read_file(args[5]))
-        exit ! (value(id, "theme") == args[2] && value(id, "profile") == args[3] && value(id, "gfxmode") == args[4] && encode(field(id, "files")) == encode(expected))
+        boot_display = field(id, "boot_display") ? value(id, "boot_display") : "console"
+        exit ! (value(id, "theme") == args[2] && value(id, "profile") == args[3] && value(id, "gfxmode") == args[4] && encode(field(id, "files")) == encode(expected) && boot_display == (args[6] == "" ? "console" : args[6]))
     } else if (op == "choice-record") {
         result = node("object", "")
         split("theme profile gfxmode files", keys, " ")
         for (i = 1; i <= 4; i++) {
             put(result, keys[i], field(id, keys[i]))
         }
+        put(result, "boot_display", node("string", field(id, "boot_display") ? value(id, "boot_display") : "console"))
         print encode(result)
     } else if (op == "strip-block") {
         text = read_file(args[2])
@@ -205,6 +208,7 @@ function theme_settings_removed(actual, recorded, lines, n, i, line, pos)
 function choice(id, runtime)
 {
     expect(jt[id] == "object" && jt[field(id, "gfxmode")] == "string" && jt[field(id, "theme")] == "string" && jt[field(id, "profile")] == "string", "Invalid theme-choice record")
+    expect(!field(id, "boot_display") || (jt[field(id, "boot_display")] == "string" && value(id, "boot_display") ~ /^(console|system)$/), "Invalid boot display")
     hash_object(field(id, "files"))
     expect(field(field(id, "files"), runtime "/theme.txt"), "Theme choice has no theme.txt")
 }

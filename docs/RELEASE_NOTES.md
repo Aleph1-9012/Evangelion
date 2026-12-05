@@ -1,3 +1,9 @@
+# Version 2.2.4
+
+- Added `sudo eva refresh --boot-display system` for all eight themes. GRUB shows the themed menu, then lets your distribution control boot messages and the splash screen. [Boot display options](BOOT_CONSOLE.md#choose-the-boot-display)
+- Full-screen console output is the default. Restore it with `sudo eva refresh --boot-display console`. Switching modes with `refresh` keeps your previous theme available for rollback.
+- `sudo eva status` shows the saved mode. Theme changes and kernel updates keep that setting, and rollback restores the mode saved with the previous theme.
+
 # Version 2.2.3
 
 - Fixed the missing `cmp.mod` error on Fedora UEFI. GRUB now reads Fedora's live boot entries directly, including newly installed kernels and TuneD initrd overlays. [Fedora issue #3](https://github.com/Aleph1-9012/Evangelion/issues/3)

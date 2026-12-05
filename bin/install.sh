@@ -34,6 +34,7 @@ declare -A THEME_NAMES=()
 PROFILES=(720p 1080p 1440p)
 WORK='' CANDIDATE='' ATOMIC_TEMP='' TRANSACTION=0
 ROOT=/ SOURCE="$EVA_REPO/themes" MODE='' GENERATOR='' ACTION='' DRY_RUN=0 QUIET=0 DEPLOY=0
+BOOT_DISPLAY=''
 STATE_DATA=null MANAGER_DATA=null
 NEXT_FILE=0
 # Plan values are private temporary files; an empty value means removal.
@@ -554,7 +555,10 @@ plan_changes() {
     if [[ $ACTION == setup ]]; then plan_manager; return; fi
     load_state
     if [[ $ACTION == refresh ]]; then
-        [[ $STATE_DATA != null ]] || return 0
+        if [[ $STATE_DATA == null ]]; then
+            [[ -z $BOOT_DISPLAY ]] || die 'Install a theme before choosing its boot display'
+            return 0
+        fi
         THEME=$(record get theme <<< "$STATE_DATA")
         PROFILE=$(record get profile <<< "$STATE_DATA")
         MODE=$(record get gfxmode <<< "$STATE_DATA")
@@ -584,6 +588,7 @@ plan_changes() {
         owned_changes "$(record get boot_files '{}' <<< "$STATE_DATA")" empty 1
         return
     fi
+    BOOT_DISPLAY=${BOOT_DISPLAY:-$(record get boot_display console <<< "$STATE_DATA")}
     boot_files["$BOOT_HELPER"]=$EVA_REPO/bin/boot-console
     boot_files["$BOOT_PARSER"]=$EVA_REPO/bin/boot-console.awk
     boot_files["$BOOT_PROXY"]=$EVA_REPO/bin/grub-generator
@@ -595,6 +600,7 @@ plan_changes() {
     if [[ $ACTION == rollback ]]; then
         [[ $old_previous != null ]] || die 'No previous Evangelion choice is saved; use uninstall to restore the pre-Evangelion appearance'
         THEME=$(record get theme <<< "$old_previous"); PROFILE=$(record get profile <<< "$old_previous"); mode=$(record get gfxmode <<< "$old_previous")
+        BOOT_DISPLAY=$(record get boot_display console <<< "$old_previous")
         FILES=()
         while IFS=$'\t' read -r relative expected; do
             path=$(safe_path "$ROOT" "$PREVIOUS/${relative#"$RUNTIME/"}")
@@ -616,7 +622,7 @@ plan_changes() {
     hashes=$(hash_map FILES)
     printf '%s\n' "$hashes" > "$WORK/files.json"
     previous=$old_previous
-    if [[ $ACTION != refresh && $STATE_DATA != null ]] && ! record same-choice "$THEME" "$PROFILE" "$mode" "$WORK/files.json" <<< "$STATE_DATA"; then
+    if [[ $ACTION != refresh && $STATE_DATA != null ]] && ! record same-choice "$THEME" "$PROFILE" "$mode" "$WORK/files.json" "$BOOT_DISPLAY" <<< "$STATE_DATA"; then
         while IFS=$'\t' read -r relative expected; do
             path=$(safe_path "$ROOT" "$relative")
             [[ -f $path ]] || die "Current theme cannot be saved for rollback: /$relative is missing or modified"
@@ -631,6 +637,7 @@ plan_changes() {
     {
         printf '%s\n' "$BEGIN" '# The late loader selects the theme only after the exact mode succeeds.' 'GRUB_THEME=""' 'GRUB_FONT=""' "GRUB_GFXMODE=\"$mode\"" 'GRUB_TIMEOUT_STYLE="menu"'
         printf '%s\n' '# Process the current GRUB generators on every configuration refresh.' 'if [ -n "${grub_mkconfig_dir-}" ]; then' '  export EVANGELION_GRUB_SOURCE_DIR="$grub_mkconfig_dir"'
+        printf '  export EVANGELION_BOOT_DISPLAY=%s\n' "$BOOT_DISPLAY"
         if numbered_menu FILES; then
             printf '%s\n' '  export EVANGELION_NUMBERED_MENU=1'
         fi
@@ -645,10 +652,10 @@ plan_changes() {
     printf '%s\n' "$STATE_DATA" > "$WORK/old-state.json"
     printf '%s\n' "$previous" > "$WORK/previous.json"
     printf '%s\n' "$boot_hashes" > "$WORK/boot-files.json"
-    record write-state "$WORK" "$THEME" "$PROFILE" "$mode" "$(sha "$WORK/hook")" "$newline" > "$WORK/state.json"
+    record write-state "$WORK" "$THEME" "$PROFILE" "$mode" "$(sha "$WORK/hook")" "$newline" "$BOOT_DISPLAY" > "$WORK/state.json"
     plan_add "$DEFAULTS" "$WORK/defaults"; plan_add "$HOOK" "$WORK/hook"; plan_add "$STATE" "$WORK/state.json"
     if ((DEPLOY)); then plan_manager; fi
-    printf 'Selected %s %s, exact graphics mode %s.\n' "$THEME" "$PROFILE" "$mode"
+    printf 'Selected %s %s, exact graphics mode %s, boot display %s.\n' "$THEME" "$PROFILE" "$mode" "$BOOT_DISPLAY"
 }
 
 needs_generation() {
@@ -797,7 +804,7 @@ apply_changes() {
         "${generator[@]}" "$CANDIDATE" || die "GRUB configuration generation failed"
         if [[ $ACTION != uninstall ]]; then
             # Staging generators need the same transformation as the live proxy.
-            local -a helper_options=()
+            local -a helper_options=(--boot-display "$BOOT_DISPLAY")
             if numbered_menu FILES; then helper_options+=(--numbered); fi
             bash "$ROOT/$BOOT_HELPER" filter "$CANDIDATE" --root "$ROOT" "${helper_options[@]}" > "$WORK/console-config" || die 'Console handoff generation failed'
             cat -- "$WORK/console-config" > "$CANDIDATE"
