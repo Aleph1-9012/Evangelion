@@ -68,15 +68,22 @@ HELP
 }
 
 catalog() {
-    local theme profile available
+    local theme profile i
+    local -a jobs=() labels=()
     local -A resources=()
     CATALOG=()
+    # Validate the profiles concurrently; each check reads and hashes its own files.
     for theme in "${THEMES[@]}"; do
-        available=
         for profile in "${PROFILES[@]}"; do
-            if (source_files "$theme" "$profile" resources) >/dev/null 2>&1; then available+=" $profile"; fi
+            (source_files "$theme" "$profile" resources) >/dev/null 2>&1 &
+            jobs+=("$!"); labels+=("$theme $profile")
         done
-        [[ -z $available ]] || CATALOG["$theme"]=${available# }
+    done
+    for i in "${!jobs[@]}"; do
+        if wait "${jobs[$i]}"; then
+            theme=${labels[$i]% *}; profile=${labels[$i]#* }
+            CATALOG["$theme"]=${CATALOG[$theme]:+${CATALOG[$theme]} }$profile
+        fi
     done
 }
 
