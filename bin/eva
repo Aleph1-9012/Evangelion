@@ -131,7 +131,7 @@ guided() {
 status() {
     local path previous
     load_state
-    path=$(safe_path "$ROOT" "$MANAGER")
+    resolve path "$ROOT" "$MANAGER"
     if [[ -f $path ]]; then printf 'Theme manager: installed\n'; else printf 'Theme manager: running from checkout\n'; fi
     if [[ $STATE_DATA == null ]]; then printf 'No Evangelion theme is currently configured.\n'; return; fi
     printf 'Configured theme: %s\n' "$(theme_name "$(record get theme <<< "$STATE_DATA")")"

@@ -36,10 +36,14 @@ WORK='' CANDIDATE='' ATOMIC_TEMP='' TRANSACTION=0
 ROOT=/ SOURCE="$EVA_REPO/themes" MODE='' GENERATOR='' ACTION='' DRY_RUN=0 QUIET=0 DEPLOY=0
 BOOT_DISPLAY=''
 STATE_DATA=null MANAGER_DATA=null
+# UNUSED_PATH receives paths that are only checked.
+# shellcheck disable=SC2034
+SAFE_PATH_ERROR='' UNUSED_PATH='' REPO_IN_ROOT=1 EVA_UMASK=0022 EVA_GID=0
 NEXT_FILE=0
 # Plan values are private temporary files; an empty value means removal.
-declare -A PLAN=() FILES=() SAVED=() CREATED_SET=()
-declare -a SAVED_ORDER=() CREATED_DIRS=()
+declare -A PLAN=() FILES=() SAVED=() CREATED_SET=() OLD_COPY=() OLD_MODE=() OLD_OWNER=() SAFE_DIRECTORIES=()
+declare -a SAVED_ORDER=() CREATED_DIRS=() STAGED=() STAGED_TARGETS=()
+STAGED_DONE=0 TEMP_TARGET=''
 
 die() { printf 'eva: %s\n' "$*" >&2; exit 1; }
 need() { command -v "$1" >/dev/null || die "$1 is required."; }
@@ -47,18 +51,42 @@ sha() { local result; result=$(sha256sum -- "$1") || die "Cannot hash $1"; print
 shell_quote() { printf "'%s'" "${1//\'/\'\\\'\'}"; }
 record() { awk -f "$EVA_REPO/bin/state-data.awk" -- "$@"; }
 
-safe_path() {
-    local relative=$2 part cursor=$1
-    [[ $relative =~ ^[A-Za-z0-9_./-]+$ && $relative != /* ]] || die "Unsafe relative path: $relative"
-    local -a parts
-    IFS=/ read -r -a parts <<< "$relative"
-    for part in "${parts[@]}"; do
-        [[ -n $part && $part != . && $part != .. ]] || die "Unsafe relative path: $relative"
-        cursor=${cursor%/}/$part
-        [[ ! -L $cursor ]] || die "Refusing symlink: $cursor"
+# Resolve RELATIVE below BASE into the variable named by the first argument.
+# This runs in the current shell: path checks are on every per-file step, and
+# a command substitution would fork once per call. Returns 1 for unsafe paths.
+safe_path_to() {
+    local _sp_relative=$3 _sp_part _sp_cursor=$2 _sp_parent _sp_key
+    local -a _sp_parts
+    if [[ ! $_sp_relative =~ ^[A-Za-z0-9_./-]+$ || $_sp_relative == /* ]]; then
+        SAFE_PATH_ERROR="Unsafe relative path: $_sp_relative"; return 1
+    fi
+    _sp_parent=${_sp_relative%/*}
+    _sp_key=$2//$_sp_parent
+    if [[ $_sp_parent != "$_sp_relative" && -v SAFE_DIRECTORIES[$_sp_key] ]]; then
+        # The parent was validated and is an existing real directory; check the last part.
+        _sp_part=${_sp_relative##*/}
+        _sp_cursor=${SAFE_DIRECTORIES[$_sp_key]}/$_sp_part
+        if [[ -z $_sp_part || $_sp_part == . || $_sp_part == .. ]]; then
+            SAFE_PATH_ERROR="Unsafe relative path: $_sp_relative"; return 1
+        fi
+        if [[ -L $_sp_cursor ]]; then SAFE_PATH_ERROR="Refusing symlink: $_sp_cursor"; return 1; fi
+        printf -v "$1" '%s' "$_sp_cursor"
+        return 0
+    fi
+    IFS=/ read -r -a _sp_parts <<< "$_sp_relative"
+    for _sp_part in "${_sp_parts[@]}"; do
+        if [[ -z $_sp_part || $_sp_part == . || $_sp_part == .. ]]; then
+            SAFE_PATH_ERROR="Unsafe relative path: $_sp_relative"; return 1
+        fi
+        _sp_cursor=${_sp_cursor%/}/$_sp_part
+        if [[ -L $_sp_cursor ]]; then SAFE_PATH_ERROR="Refusing symlink: $_sp_cursor"; return 1; fi
     done
-    printf '%s' "$cursor"
+    if [[ $_sp_parent != "$_sp_relative" && -d ${_sp_cursor%/*} ]]; then SAFE_DIRECTORIES["$_sp_key"]=${_sp_cursor%/*}; fi
+    printf -v "$1" '%s' "$_sp_cursor"
 }
+
+# resolve VARIABLE BASE RELATIVE: safe_path_to that stops on unsafe paths.
+resolve() { safe_path_to "$@" || die "$SAFE_PATH_ERROR"; }
 
 regular_or_absent() {
     [[ ! -e $1 || -f $1 ]] || die "Expected a regular file: $1"
@@ -71,7 +99,7 @@ profile_mode() {
 load_catalog() {
     local catalog theme name entries
     THEMES=(); THEME_NAMES=()
-    catalog=$(safe_path "$SOURCE" catalog.json)
+    resolve catalog "$SOURCE" catalog.json
     # Uninstall and rollback can use saved ownership without the source catalog.
     [[ -f $catalog ]] || return 0
     entries=$(record catalog < "$catalog") || die 'Invalid theme catalog'
@@ -106,7 +134,7 @@ validate_hashes() {
     record hashes <<< "$data" || die 'Unsafe ownership manifest'
     while IFS=$'\t' read -r path _; do
         [[ -n $path ]] || continue
-        safe_path "$ROOT" "$path" >/dev/null
+        resolve UNUSED_PATH "$ROOT" "$path"
         [[ $path == "$prefix/"* || ( $prefix == "$LIBRARY" && $path == "$COMMAND" ) ||
            ( $prefix == "$BOOT_RUNTIME" && $path == "$KERNEL_HOOK" ) ]] || die "Unsafe ownership path: $path"
     done < <(record pairs <<< "$data")
@@ -125,7 +153,7 @@ load_state() {
     local path
     detect_grub_layout
     STATE_DATA=null
-    path=$(safe_path "$ROOT" "$STATE"); regular_or_absent "$path"
+    resolve path "$ROOT" "$STATE"; regular_or_absent "$path"
     if [[ -f $path ]]; then
         STATE_DATA=$(cat -- "$path")
         record state "$BEGIN" "$LEGACY_BEGIN" <<< "$STATE_DATA" || die 'Unsupported or damaged ownership manifest'
@@ -138,7 +166,7 @@ load_state() {
 load_manager() {
     local path
     MANAGER_DATA=null
-    path=$(safe_path "$ROOT" "$MANAGER"); regular_or_absent "$path"
+    resolve path "$ROOT" "$MANAGER"; regular_or_absent "$path"
     if [[ -f $path ]]; then
         MANAGER_DATA=$(cat -- "$path")
         record manager <<< "$MANAGER_DATA" || die 'Unsupported or damaged manager manifest'
@@ -301,16 +329,16 @@ source_files() {
     local -n runtime_result=$3
     local -A assets=() profile_runtime=()
     local -a paths=()
-    base=$(safe_path "$SOURCE" "$theme/$profile")
-    ready=$(safe_path "$base" runtime-ready.json)
+    resolve base "$SOURCE" "$theme/$profile"
+    resolve ready "$base" runtime-ready.json
     [[ -f $ready ]] || die "Theme is unavailable: $theme/$profile has no readiness record"
     native=$(profile_mode "$profile")
     expected=$(record readiness "$theme" "$profile" "$native" < "$ready") || die "Invalid readiness record: $theme/$profile"
-    while IFS=$'\t' read -r relative _; do safe_path "$base" "$relative" >/dev/null; done < <(record pairs <<< "$expected")
+    while IFS=$'\t' read -r relative _; do resolve UNUSED_PATH "$base" "$relative"; done < <(record pairs <<< "$expected")
     read_inventory "$base" paths
     for path in "${paths[@]}"; do
         relative=${path#"$base/"}
-        safe_path "$base" "$relative" >/dev/null
+        resolve UNUSED_PATH "$base" "$relative"
         [[ -f $path || -d $path ]] || die "Source contains a non-regular file: $path"
         [[ -f $path && $relative != runtime-ready.json ]] || continue
         # shellcheck disable=SC2034
@@ -335,15 +363,24 @@ numbered_menu() {
 }
 
 plan_add() {
-    local relative=$1 source=${2:-} path
-    path=$(safe_path "$ROOT" "$relative"); regular_or_absent "$path"
-    if [[ -z $source && ! -e $path ]] || { [[ -n $source && -f $path ]] && cmp -s -- "$path" "$source"; }; then
+    # SAME is 1 or 0 when the caller already compared hashes; otherwise cmp decides.
+    local relative=$1 source=${2:-} same=${3:-} path
+    resolve path "$ROOT" "$relative"; regular_or_absent "$path"
+    if [[ -n $source && -f $path && -z $same ]]; then
+        if cmp -s -- "$path" "$source"; then same=1; else same=0; fi
+    fi
+    if [[ -z $source && ! -e $path ]] || [[ -n $source && -f $path && $same == 1 ]]; then
         unset 'PLAN[$relative]'
         return
     fi
     if [[ -z $source ]]; then
         PLAN["$relative"]=
+    elif [[ $source == "$WORK/"* ]] || { [[ $source == "$EVA_REPO/"* ]] && ((!REPO_IN_ROOT)); }; then
+        # Workspace and checkout files stay unchanged during the transaction.
+        PLAN["$relative"]=$source
     else
+        # Files below the target root, such as rollback snapshots, can be
+        # replaced by the same transaction; keep a private copy.
         NEXT_FILE=$((NEXT_FILE + 1))
         cp -- "$source" "$WORK/new/$NEXT_FILE"
         PLAN["$relative"]=$WORK/new/$NEXT_FILE
@@ -351,30 +388,43 @@ plan_add() {
 }
 
 owned_changes() {
-    local old=$1 removing=$3 relative current expected hashes
+    local old=$1 removing=$3 relative current expected hashes same
     local -n desired=$2
-    local -A union=() old_hashes=() current_files=() current_hashes=()
+    local -A union=() old_hashes=() current_files=() current_hashes=() compare=() desired_hashes=()
     while IFS=$'\t' read -r relative expected; do union["$relative"]=1; old_hashes["$relative"]=$expected; done < <(record pairs <<< "$old")
     for relative in "${!desired[@]}"; do union["$relative"]=1; done
     for relative in "${!old_hashes[@]}"; do
-        current=$(safe_path "$ROOT" "$relative"); regular_or_absent "$current"
-        if [[ -f $current ]]; then current_files["$relative"]=$current; fi
+        resolve current "$ROOT" "$relative"; regular_or_absent "$current"
+        if [[ -f $current ]]; then
+            current_files["$relative"]=$current
+            if [[ -n ${desired[$relative]:-} ]]; then compare["$relative"]=${desired[$relative]}; fi
+        fi
     done
     hashes=$(hash_map current_files) || die 'Cannot hash owned files'
     while IFS=$'\t' read -r relative expected; do
         [[ -z $relative ]] || current_hashes["$relative"]=$expected
     done < <(record pairs <<< "$hashes")
+    if ((${#compare[@]})); then
+        # One batched hash replaces a cmp process for each owned file kept in place.
+        hashes=$(hash_map compare) || die 'Cannot hash theme files'
+        while IFS=$'\t' read -r relative expected; do
+            [[ -z $relative ]] || desired_hashes["$relative"]=$expected
+        done < <(record pairs <<< "$hashes")
+    fi
     for relative in "${!union[@]}"; do
-        current=$(safe_path "$ROOT" "$relative"); regular_or_absent "$current"
-        expected=${old_hashes[$relative]:-}
+        resolve current "$ROOT" "$relative"; regular_or_absent "$current"
+        expected=${old_hashes[$relative]:-} same=
         if [[ -n $expected ]]; then
             if [[ -f $current && ${current_hashes[$relative]:-} != "$expected" ]]; then
                 if ((removing)); then printf 'Preserving modified file: /%s\n' "$relative"; continue; fi
                 die "Refusing to overwrite a modified owned file: /$relative"
             fi
+            if [[ -v compare[$relative] ]]; then
+                if [[ ${desired_hashes[$relative]:-} == "$expected" ]]; then same=1; else same=0; fi
+            fi
         elif [[ -e $current ]]; then die "Refusing to overwrite an unowned file: /$relative"
         fi
-        plan_add "$relative" "${desired[$relative]:-}"
+        plan_add "$relative" "${desired[$relative]:-}" "$same"
     done
 }
 
@@ -385,22 +435,22 @@ plan_manager() {
     load_manager
     if ((!removing)); then
         for relative in bin/install.sh bin/eva bin/boot-console bin/boot-console.awk bin/state-data.awk bin/grub-generator bin/kernel-refresh LICENSE docs/NOTICE.md docs/ADVANCED.md docs/BOOT_CONSOLE.md; do
-            path=$(safe_path "$EVA_REPO" "$relative")
+            resolve path "$EVA_REPO" "$relative"
             [[ -f $path ]] || die "Missing package file: $relative"
             manager_files["$LIBRARY/$relative"]=$path
         done
         read_inventory "$EVA_REPO/docs/licenses" paths -type f
         for path in "${paths[@]}"; do
             relative=${path#"$EVA_REPO/"}
-            safe_path "$EVA_REPO" "$relative" >/dev/null
+            resolve UNUSED_PATH "$EVA_REPO" "$relative"
             manager_files["$LIBRARY/$relative"]=$path
         done
         manager_files["$COMMAND"]=${manager_files[$LIBRARY/bin/eva]}
         [[ -f $SOURCE/catalog.json ]] || die 'Missing theme catalog'
         manager_files["$LIBRARY/themes/catalog.json"]=$SOURCE/catalog.json
         for theme in "${THEMES[@]}"; do for profile in "${PROFILES[@]}"; do
-            base=$(safe_path "$SOURCE" "$theme/$profile")
-            path=$(safe_path "$base" runtime-ready.json)
+            resolve base "$SOURCE" "$theme/$profile"
+            resolve path "$base" runtime-ready.json
             [[ -f $path ]] || continue
             source_files "$theme" "$profile" catalog_runtime profile_files
             for relative in "${!profile_files[@]}"; do
@@ -422,7 +472,7 @@ detect_grub_layout() {
     local state_path recorded='' candidate path
     local -a available=()
     LAYOUT_AMBIGUOUS=0
-    state_path=$(safe_path "$ROOT" "$STATE")
+    resolve state_path "$ROOT" "$STATE"
     regular_or_absent "$state_path"
     if [[ -f $state_path ]]; then
         # Existing ownership paths record the directory, including v1 manifests.
@@ -435,7 +485,7 @@ detect_grub_layout() {
     elif [[ -n $recorded ]]; then GRUB_DIR=$recorded
     else
         for candidate in boot/grub boot/grub2; do
-            path=$(safe_path "$ROOT" "$candidate/grub.cfg")
+            resolve path "$ROOT" "$candidate/grub.cfg"
             if [[ -f $path ]]; then available+=("$candidate"); fi
         done
         case ${#available[@]} in
@@ -569,14 +619,14 @@ plan_changes() {
     fi
     ((LAYOUT_AMBIGUOUS == 0)) || die 'Both /boot/grub and /boot/grub2 contain configurations. Choose the active directory with --grub-dir.'
     for relative in "$DEFAULTS" "$CONFIG" etc/grub.d/00_header; do
-        path=$(safe_path "$ROOT" "$relative")
+        resolve path "$ROOT" "$relative"
         [[ -f $path ]] || die "Existing GRUB installation required: /$relative"
     done
     strip_block
     old_files=$(record get files '{}' <<< "$STATE_DATA")
     old_previous=$(record get previous 'null' <<< "$STATE_DATA")
     old_snapshot=$(record snapshot "$RUNTIME/" "$PREVIOUS/" <<< "$old_previous")
-    path=$(safe_path "$ROOT" "$HOOK"); regular_or_absent "$path"
+    resolve path "$ROOT" "$HOOK"; regular_or_absent "$path"
     if [[ $STATE_DATA != null ]]; then
         [[ -f $path && $(sha "$path") == "$(record get hook_hash <<< "$STATE_DATA")" ]] || die 'The managed loader changed; restore it before continuing'
     else [[ ! -e $path ]] || die "Refusing to overwrite an unowned /$HOOK"; fi
@@ -603,7 +653,7 @@ plan_changes() {
         BOOT_DISPLAY=$(record get boot_display console <<< "$old_previous")
         FILES=()
         while IFS=$'\t' read -r relative expected; do
-            path=$(safe_path "$ROOT" "$PREVIOUS/${relative#"$RUNTIME/"}")
+            resolve path "$ROOT" "$PREVIOUS/${relative#"$RUNTIME/"}"
             [[ -f $path ]] || die "Previous theme snapshot is missing or modified: $path"
             FILES["$relative"]=$path
         done < <(record pairs files <<< "$old_previous")
@@ -624,7 +674,7 @@ plan_changes() {
     previous=$old_previous
     if [[ $ACTION != refresh && $STATE_DATA != null ]] && ! record same-choice "$THEME" "$PROFILE" "$mode" "$WORK/files.json" "$BOOT_DISPLAY" <<< "$STATE_DATA"; then
         while IFS=$'\t' read -r relative expected; do
-            path=$(safe_path "$ROOT" "$relative")
+            resolve path "$ROOT" "$relative"
             [[ -f $path ]] || die "Current theme cannot be saved for rollback: /$relative is missing or modified"
             # shellcheck disable=SC2034
             snapshot["$PREVIOUS/${relative#"$RUNTIME/"}"]=$path
@@ -664,28 +714,86 @@ needs_generation() {
 }
 
 display_plan() {
-    local relative path source operation status
+    local relative path source operation status i
+    local -a ordered=() listed=() sizes=() sums=()
+    local -A size=() digest=()
     printf 'Target root: %s\n' "$ROOT"
-    while IFS= read -r relative; do
+    mapfile -t ordered < <(printf '%s\n' "${!PLAN[@]}" | sort)
+    for relative in "${ordered[@]}"; do
+        [[ -z $relative || -z ${PLAN[$relative]} || $relative == "$DEFAULTS" || $relative == "$HOOK" ]] || listed+=("${PLAN[$relative]}")
+    done
+    # Read sizes and hashes in batches instead of two processes per file.
+    for ((i=0; i<${#listed[@]}; i+=256)); do
+        mapfile -t -O "${#sizes[@]}" sizes < <(stat -c %s -- "${listed[@]:i:256}")
+        mapfile -d '' -t -O "${#sums[@]}" sums < <(sha256sum --zero -- "${listed[@]:i:256}")
+    done
+    ((${#sizes[@]} == ${#listed[@]} && ${#sums[@]} == ${#listed[@]})) || die 'Cannot inspect planned files'
+    for ((i=0; i<${#listed[@]}; i++)); do size["${listed[$i]}"]=${sizes[$i]}; digest["${listed[$i]}"]=${sums[$i]:0:64}; done
+    for relative in "${ordered[@]}"; do
         [[ -n $relative ]] || continue
-        path=$(safe_path "$ROOT" "$relative"); source=${PLAN[$relative]}
+        resolve path "$ROOT" "$relative"; source=${PLAN[$relative]}
         if [[ $relative == "$DEFAULTS" || $relative == "$HOOK" ]]; then
             [[ -e $path ]] || path=/dev/null
             diff -u --label "/$relative (current)" --label "/$relative (proposed)" "$path" "${source:-/dev/null}" || { status=$?; ((status == 1)) || die 'Cannot display diff'; }
         elif [[ -z $source ]]; then printf 'remove: /%s\n' "$relative"; else
             operation=create; [[ ! -e $path ]] || operation=replace
-            printf '%s: /%s (%s bytes, sha256 %s)\n' "$operation" "$relative" "$(stat -c %s -- "$source")" "$(sha "$source")"
+            printf '%s: /%s (%s bytes, sha256 %s)\n' "$operation" "$relative" "${size[$source]}" "${digest[$source]}"
         fi
-    done < <(printf '%s\n' "${!PLAN[@]}" | sort)
+    done
     if needs_generation; then printf 'Regenerate and syntax-check /%s; retain one prior configuration at /%s.\n' "$CONFIG" "$BACKUP"; fi
+}
+
+# Back up every file the plan replaces or removes and create missing parent
+# directories, each in a few batched processes rather than one per file.
+prepare_transaction() {
+    local relative path parent i
+    local -a existing=() existing_relative=() copies=() details=() missing=()
+    local -A directories=()
+    for relative in "${!PLAN[@]}"; do
+        resolve path "$ROOT" "$relative"; regular_or_absent "$path"
+        if [[ -f $path ]]; then
+            existing+=("$path"); existing_relative+=("$relative")
+        elif [[ -n ${PLAN[$relative]} ]]; then
+            OLD_COPY["$relative"]=
+            parent=${path%/*}
+            while [[ ! -d $parent && ! -v directories[$parent] ]]; do directories["$parent"]=1; parent=${parent%/*}; done
+        else
+            OLD_COPY["$relative"]=
+        fi
+    done
+    if ((${#existing[@]})); then
+        mkdir -- "$WORK/old-tree"
+        for ((i=0; i<${#existing[@]}; i+=256)); do
+            cp -p --parents -- "${existing[@]:i:256}" "$WORK/old-tree"
+        done
+        for ((i=0; i<${#existing[@]}; i++)); do copies+=("$WORK/old-tree${existing[$i]}"); done
+        for ((i=0; i<${#copies[@]}; i+=256)); do
+            mapfile -t -O "${#details[@]}" details < <(stat -c '%a %u:%g' -- "${copies[@]:i:256}")
+        done
+        ((${#details[@]} == ${#copies[@]})) || die 'Cannot read saved file attributes'
+        for ((i=0; i<${#copies[@]}; i++)); do
+            relative=${existing_relative[$i]}
+            OLD_COPY["$relative"]=${copies[$i]}
+            OLD_MODE["$relative"]=${details[$i]% *}; OLD_OWNER["$relative"]=${details[$i]#* }
+        done
+    fi
+    if ((${#directories[@]})); then
+        # Sorted paths list each parent before its children.
+        mapfile -t missing < <(printf '%s\n' "${!directories[@]}" | sort)
+        for ((i=0; i<${#missing[@]}; i+=256)); do mkdir -m 755 -- "${missing[@]:i:256}"; done
+        for parent in "${missing[@]}"; do CREATED_SET["$parent"]=1; CREATED_DIRS+=("$parent"); done
+    fi
 }
 
 remember() {
     local relative=$1 path index parent i
     [[ ! -v SAVED[$relative] ]] || return 0
-    path=$(safe_path "$ROOT" "$relative"); regular_or_absent "$path"
+    resolve path "$ROOT" "$relative"; regular_or_absent "$path"
     index=${#SAVED_ORDER[@]}
-    if [[ -f $path ]]; then cp -p -- "$path" "$WORK/old/$index"; fi
+    if [[ ! -v OLD_COPY[$relative] ]]; then
+        OLD_COPY["$relative"]=
+        if [[ -f $path ]]; then cp -p -- "$path" "$WORK/old/$index"; OLD_COPY["$relative"]=$WORK/old/$index; fi
+    fi
     SAVED_ORDER+=("$relative"); SAVED["$relative"]=$index
     local -a missing=()
     parent=${path%/*}
@@ -699,26 +807,77 @@ remember() {
     done
 }
 
-atomic_write() {
-    local relative=$1 source=$2 override=${3:-} path old mode=644 stamp
-    path=$(safe_path "$ROOT" "$relative") || return 1
+# Create a private temporary copy of SOURCE beside RELATIVE with its final
+# owner and mode. Sets ATOMIC_TEMP and TEMP_TARGET; the caller renames it.
+write_temp() {
+    local relative=$1 source=$2 override=${3:-} path old mode=644 owner='' stamp suffix candidate attempt
+    safe_path_to path "$ROOT" "$relative" || return 1
     [[ ! -e $path || -f $path ]] || return 1
-    old=$WORK/old/${SAVED[$relative]}
-    if [[ -f $old ]]; then mode=$(stat -c %a -- "$old") || return 1; fi
+    old=${OLD_COPY[$relative]:-}
+    if [[ -n $old && -f $old ]]; then
+        if [[ -v OLD_MODE[$relative] ]]; then
+            mode=${OLD_MODE[$relative]}; owner=${OLD_OWNER[$relative]}
+        else
+            read -r mode owner < <(stat -c '%a %u:%g' -- "$old") && [[ -n $owner ]] || return 1
+        fi
+    fi
     mode=${override:-$mode}
-    ATOMIC_TEMP=$(mktemp "${path%/*}/.${path##*/}.evangelion-XXXXXX") || return 1
+    # Create the file in the shell with O_EXCL; the umask supplies the common
+    # modes, so most files need no mktemp or chmod process.
+    ATOMIC_TEMP=
+    for ((attempt=0; attempt<8; attempt++)); do
+        printf -v suffix '%04x%04x%04x' "$RANDOM" "$RANDOM" "$RANDOM"
+        candidate=${path%/*}/.${path##*/}.evangelion-$suffix
+        if [[ -e $candidate || -L $candidate ]]; then continue; fi
+        if [[ $mode == 644 ]]; then umask 022; else umask 077; fi
+        set -C
+        if { : > "$candidate"; } 2>/dev/null; then ATOMIC_TEMP=$candidate; fi
+        set +C
+        umask "$EVA_UMASK"
+        if [[ -n $ATOMIC_TEMP ]]; then break; fi
+    done
+    [[ -n $ATOMIC_TEMP ]] || return 1
     cat -- "$source" > "$ATOMIC_TEMP" || return 1
-    if ((EUID == 0)) && [[ -f $old ]]; then chown --reference="$old" -- "$ATOMIC_TEMP" || return 1; fi
-    chmod "$mode" -- "$ATOMIC_TEMP" || return 1
+    if ((EUID == 0)) && [[ -n $owner && $owner != "$EUID:$EVA_GID" ]]; then chown -- "$owner" "$ATOMIC_TEMP" || return 1; fi
+    if [[ $mode != 644 && $mode != 600 ]]; then chmod "$mode" -- "$ATOMIC_TEMP" || return 1; fi
     case $relative in
         "$RUNTIME/bls/stamp"|"$PREVIOUS/bls/stamp")
             read -r stamp < "$source"
             [[ $stamp =~ ^[0-9]{1,12}$ ]] || return 1
             touch -d "@$stamp" -- "$ATOMIC_TEMP" || return 1;;
     esac
+    TEMP_TARGET=$path
+}
+
+atomic_write() {
+    write_temp "$@" || return 1
     sync -f -- "$ATOMIC_TEMP" || return 1
-    mv -fT -- "$ATOMIC_TEMP" "$path" || return 1
+    mv -fT -- "$ATOMIC_TEMP" "$TEMP_TARGET" || return 1
     ATOMIC_TEMP=
+}
+
+# Rename the files staged by write_temp after one flush per filesystem.
+commit_staged() {
+    local path device i
+    local -a staged_dirs=() devices=() flush=()
+    local -A seen_directory=() seen_device=()
+    ((${#STAGED[@]})) || return 0
+    for path in "${STAGED[@]}"; do
+        if [[ ! -v seen_directory[${path%/*}] ]]; then seen_directory["${path%/*}"]=1; staged_dirs+=("${path%/*}"); fi
+    done
+    for ((i=0; i<${#staged_dirs[@]}; i+=256)); do
+        mapfile -t -O "${#devices[@]}" devices < <(stat -c %d -- "${staged_dirs[@]:i:256}")
+    done
+    ((${#devices[@]} == ${#staged_dirs[@]})) || die 'Cannot read staged file systems'
+    for ((i=0; i<${#staged_dirs[@]}; i++)); do
+        device=${devices[$i]}
+        if [[ ! -v seen_device[$device] ]]; then seen_device["$device"]=1; flush+=("${staged_dirs[$i]}"); fi
+    done
+    sync -f -- "${flush[@]}" || die 'Cannot flush staged files'
+    for ((i=STAGED_DONE; i<${#STAGED[@]}; i++)); do
+        mv -fT -- "${STAGED[$i]}" "${STAGED_TARGETS[$i]}" || die 'Cannot install staged file'
+        STAGED_DONE=$((i + 1))
+    done
 }
 
 transaction_change() {
@@ -733,16 +892,18 @@ cleanup() {
     set +e
     [[ -z $ATOMIC_TEMP ]] || rm -f -- "$ATOMIC_TEMP"
     ATOMIC_TEMP=
+    for ((i=STAGED_DONE; i<${#STAGED[@]}; i+=256)); do rm -f -- "${STAGED[@]:i:256}"; done
+    STAGED_DONE=${#STAGED[@]}
     if ((TRANSACTION)); then
         for ((i=${#SAVED_ORDER[@]}-1; i>=0; i--)); do
-            relative=${SAVED_ORDER[$i]}; old=$WORK/old/$i
-            path=$(safe_path "$ROOT" "$relative") || { failed=1; continue; }
-            if [[ -f $old ]]; then
+            relative=${SAVED_ORDER[$i]}; old=${OLD_COPY[$relative]:-}
+            safe_path_to path "$ROOT" "$relative" || { failed=1; continue; }
+            if [[ -n $old && -f $old ]]; then
                 atomic_write "$relative" "$old" || failed=1
             else rm -f -- "$path" || failed=1; fi
         done
         for ((i=${#CREATED_DIRS[@]}-1; i>=0; i--)); do rmdir -- "${CREATED_DIRS[$i]}" 2>/dev/null || :; done
-        if ((failed)); then printf 'eva: Recovery was incomplete. Saved files remain at %s/old.\n' "$WORK" >&2
+        if ((failed)); then printf 'eva: Recovery was incomplete. Saved files remain at %s.\n' "$WORK" >&2
         else printf 'Operation failed; changed files were restored and the previous grub.cfg retained.\n' >&2; fi
         ((status != 0)) || status=1
     fi
@@ -764,16 +925,20 @@ remove_empty_owned_dirs() {
             while [[ $parent == "$prefix" || $parent == "$prefix/"* ]]; do directories["$parent"]=1; parent=${parent%/*}; done
         done
     done
+    local -a removable=()
+    local i
     while IFS= read -r relative; do
         [[ -n $relative ]] || continue
-        parent=$(safe_path "$ROOT" "$relative")
-        rmdir -- "$parent" 2>/dev/null || :
+        resolve parent "$ROOT" "$relative"
+        removable+=("$parent")
     done < <(printf '%s\n' "${!directories[@]}" | sort -r)
+    # rmdir handles its operands in order, so children go before parents.
+    for ((i=0; i<${#removable[@]}; i+=256)); do rmdir -- "${removable[@]:i:256}" 2>/dev/null || :; done
 }
 
 apply_changes() {
-    local relative mode regenerate=0 checker
-    local -a generator=()
+    local relative mode regenerate=0 checker i
+    local -a generator=() removals=()
     ((${#PLAN[@]})) || needs_generation || { printf 'Already in the requested state; no changes.\n'; return; }
     [[ $ROOT != / || $EUID == 0 ]] || die 'Host installation requires root; inspect --dry-run before running with sudo'
     if needs_generation; then
@@ -794,12 +959,21 @@ apply_changes() {
         CANDIDATE=$(mktemp "${ROOT%/}/$GRUB_DIR/.grub.cfg.evangelion-XXXXXX")
     fi
     TRANSACTION=1
+    prepare_transaction
     for relative in "${!PLAN[@]}"; do
         [[ $relative != "$STATE" && $relative != "$MANAGER" ]] || continue
+        if [[ -z ${PLAN[$relative]} ]]; then
+            remember "$relative"; removals+=("$ROOT/$relative")
+            continue
+        fi
         mode=
         case $relative in "$HOOK"|"$COMMAND"|"$LIBRARY/bin/eva"|"$LIBRARY/bin/install.sh"|"$BOOT_PROXY"|"$KERNEL_HOOK") mode=755;; "$PREVIOUS/"*) mode=600;; esac
-        transaction_change "$relative" "${PLAN[$relative]}" "$mode"
+        remember "$relative"
+        write_temp "$relative" "${PLAN[$relative]}" "$mode" || die "Cannot write /$relative"
+        STAGED+=("$ATOMIC_TEMP"); STAGED_TARGETS+=("$TEMP_TARGET"); ATOMIC_TEMP=
     done
+    commit_staged
+    for ((i=0; i<${#removals[@]}; i+=256)); do rm -f -- "${removals[@]:i:256}"; done
     if ((regenerate)); then
         "${generator[@]}" "$CANDIDATE" || die "GRUB configuration generation failed"
         if [[ $ACTION != uninstall ]]; then
@@ -840,6 +1014,10 @@ init_workspace() {
     need awk; need sha256sum; need flock
     ROOT=$(realpath -e -- "$ROOT")
     [[ -d $ROOT ]] || die '--root must be an existing directory'
+    EVA_UMASK=$(umask) EVA_GID=$(id -g)
+    # Planned files can come straight from a checkout that this operation cannot modify.
+    REPO_IN_ROOT=0
+    if [[ $EVA_REPO -ef ${ROOT%/}/$LIBRARY ]]; then REPO_IN_ROOT=1; fi
     SOURCE=$(realpath -m -- "$SOURCE")
     load_catalog
     WORK=$(mktemp -d "${TMPDIR:-/tmp}/eva-XXXXXXXX")
@@ -853,7 +1031,7 @@ init_workspace() {
 run_operation() {
     local lock_path
     if ((!DRY_RUN)); then
-        lock_path=$(safe_path "$ROOT" etc)
+        resolve lock_path "$ROOT" etc
         exec {EVA_LOCK}< "$lock_path"
         flock -n "$EVA_LOCK" || die 'Another Evangelion operation is running'
     fi
