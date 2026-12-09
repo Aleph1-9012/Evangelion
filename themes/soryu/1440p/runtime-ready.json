@@ -16,7 +16,7 @@
   "menu_type": "horizontal_cards",
   "sha256": {
     "README.md": "0708c6c46132a6e9352b04e2b42772f838226a73a66231d6bc893ddff36f3d91",
-    "background.png": "dc992454cbc31a5468f1f20f11feb24abd511e01c4d354721cedc10465ced025",
+    "background.png": "c100234fe52056f64515fe995a690541884b53f45339c43f06178a836ecf9399",
     "cards.cfg": "41a2a21c15f8f9d74e535a8f5296b79c27d853d42ce8425e958401a7a5f4a18a",
     "desktop.png": "5475d0390d2438ff7433e92da41d0301b67bb26332b933c9b2ad59b8eb16b0d5",
     "fonts/soryu-1440p-index.pf2": "00fdd777a3849bba18c54d3ded7c2bcc5878d61eb63adac473ab1283ea5ef8b0",
@@ -26,8 +26,8 @@
     "fonts/terminal.pf2": "3044b6c932fda23803570fe1d2c0a8ea4538800c29d162d6101b351260635dce",
     "modules/i386-pc/evangelion_cards.mod": "242dd1ef0c04dc773e3286fb7ed1f41e163b55929508b7cd71e62adc0c964a77",
     "modules/x86_64-efi/evangelion_cards.mod": "c7f25cb67de8bc507922dc94a02a5b7de738a15d4492d5eff06a11d1de3bd484",
-    "progress/timer-caption.png": "f94d6a69b8040d589b6a456977d9c32979121c84952714d8af2c0f687f888d62",
-    "progress/transparent.png": "c2153f77e11087fcb078ae38527fa83bef29791e3700e30cc87fec4405a66d0f",
+    "progress/timer-caption.png": "2ae5de0041e546016911cbbf9284e7c460a39c373049fdf930edfd3529d386d7",
+    "progress/transparent.png": "2aa4fa20701cdd6d8d56046069001186b5267e3ee7d0ef618ad2f4a683723e11",
     "theme.txt": "cdd758bda167814d84ad5c984fd3a3eac3ce6edd8f28f66f2c7c6cbe231b89c5"
   },
   "verification": {
