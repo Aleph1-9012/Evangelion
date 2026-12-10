@@ -16,7 +16,7 @@
   "menu_type": "horizontal_cards",
   "sha256": {
     "README.md": "08f742a167d04d55bb40eb2a419eea3b9b5b7293823a1b50e16bddbde485444d",
-    "background.png": "545536f1fa317bf3c8a35072f6332953ff2effe92dbb5b4ce83607910aa87c12",
+    "background.png": "e721e5e096e103a90f3cbb2c93d9beee3a4d9e79de8d5a265f01ff9ee6fb8f1a",
     "cards.cfg": "d12a53c867adcfa67ed3c18881a14d4faeaf5d35e1b3a2b2964f501672f9ad51",
     "desktop.png": "5475d0390d2438ff7433e92da41d0301b67bb26332b933c9b2ad59b8eb16b0d5",
     "fonts/soryu-720p-index.pf2": "a58697d57674e6e7e6f458e9dc02207e5aaea208538a0e6b54735e7de292e416",
@@ -31,20 +31,15 @@
     "theme.txt": "f0f6d55bf1403a9c34cc4167c08c62ae051aae24c92472ed10aafe024f7e8e68"
   },
   "verification": {
-    "date": "2026-09-19",
-    "environment": "QEMU TCG / OVMF / stock GRUB 2.14; Soryu horizontal navigation also checked with GRUB 2.12 and SeaBIOS",
+    "date": "2026-12-10",
+    "environment": "QEMU x86_64 UEFI, OVMF, GRUB 2.14 (Arch 2:2.14-1)",
     "scenarios": [
       "auto",
-      "fallback",
-      "horizontal",
       "manual",
-      "navigate",
-      "three",
-      "zero"
+      "navigate"
     ],
     "graphics_modes": [
-      "1280x720",
-      "9999x9999"
+      "1280x720"
     ],
     "boot_handoff": "Shared installer and console helper; visible Linux boot messages; no added delay."
   }

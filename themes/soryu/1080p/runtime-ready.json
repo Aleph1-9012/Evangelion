@@ -16,7 +16,7 @@
   "menu_type": "horizontal_cards",
   "sha256": {
     "README.md": "c5faace02edd97452e799d4b7a16248e76ea3db190211215337c16d48eceba11",
-    "background.png": "e5c760a934a472c63280ab7eaa444b0aee12a816106e96b824a9bc70201d26c9",
+    "background.png": "e8398dbe32ac09ee4bf6f2888ffce8475980d6680e57dbaab1d941696b292677",
     "cards.cfg": "b9bf1bc8c5e6cb28d6c2cad7e1fd3acf5f15d4160152f104f6eeee4bf65d5c77",
     "desktop.png": "5475d0390d2438ff7433e92da41d0301b67bb26332b933c9b2ad59b8eb16b0d5",
     "fonts/soryu-1080p-index.pf2": "347c92137006e3b63278c1453fb4f16cb4397f9e31d8e46e884c6a4aee0c1e4c",
@@ -31,15 +31,13 @@
     "theme.txt": "26664867c674dc0903d364ab02714b262e63a1d447d4c43354c5c2caa3cec80c"
   },
   "verification": {
-    "date": "2026-09-19",
-    "environment": "QEMU TCG / OVMF / stock GRUB 2.14; Soryu horizontal navigation also checked with GRUB 2.12 and SeaBIOS",
+    "date": "2026-12-10",
+    "environment": "QEMU x86_64 UEFI, OVMF, GRUB 2.14 (Arch 2:2.14-1)",
     "scenarios": [
       "auto",
       "horizontal",
       "manual",
-      "navigate",
-      "submenu",
-      "three"
+      "navigate"
     ],
     "graphics_modes": [
       "1920x1080"

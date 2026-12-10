@@ -31,14 +31,12 @@
     "theme.txt": "205f33942f16c0abe2a02f29529771d2ff80af5661f2fd7713edbc07db05ba1c"
   },
   "verification": {
-    "date": "2026-11-08",
-    "environment": "QEMU/OVMF, stock GRUB 2.14; Debian and Fedora GRUB 2.12 compatibility coverage",
+    "date": "2026-12-10",
+    "environment": "QEMU x86_64 UEFI, OVMF, GRUB 2.14 (Arch 2:2.14-1)",
     "scenarios": [
       "auto",
       "manual",
-      "navigate",
-      "submenu",
-      "three"
+      "navigate"
     ],
     "graphics_modes": [
       "1920x1080"
