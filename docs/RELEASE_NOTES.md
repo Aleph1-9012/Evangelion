@@ -1,3 +1,10 @@
+# Version 2.2.5
+
+- All eight themes, previews and wallpapers use lossless PNG compression. The download is about 11% smaller than 2.2.4 and preserves the original pixels.
+- `eva list` and repeat catalog installs run faster. The manager checks profiles concurrently, and the installer flushes staged writes once per filesystem. It preserves file ownership, permissions and rollback on failure.
+
+To upgrade your current theme, run `sudo ./install.sh --no-apply` from the extracted package, then `sudo eva refresh`. This keeps your theme, display settings and rollback choice.
+
 # Version 2.2.4
 
 - Added `sudo eva refresh --boot-display system` for all eight themes. GRUB shows the themed menu, then lets your distribution control boot messages and the splash screen. [Boot display options](BOOT_CONSOLE.md#choose-the-boot-display)
