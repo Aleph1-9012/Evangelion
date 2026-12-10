@@ -9,6 +9,6 @@
 - `Pen-Pen-wall.png`: Pen-Pen, 3840×2160.
 - `SEELE-wall.png`: SEELE, 3840×2160.
 
-These are the original approved desktop wallpaper exports, without a boot menu or live countdown. They are distributed separately from the theme runtime files. The installer does not copy them into GRUB or change the desktop wallpaper.
+These are losslessly compressed copies of the approved desktop wallpaper exports, without a boot menu or live countdown. They are distributed separately from the theme runtime files. The installer does not copy them into GRUB or change the desktop wallpaper.
 
 See [artwork notices](../docs/NOTICE.md).

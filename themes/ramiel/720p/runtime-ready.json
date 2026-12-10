@@ -27,25 +27,21 @@
     "selectors/item_w.png": "fbbbe8ce6b619b93f6ec3a4974ade1b1a1d7df0d7e8ca951538a3d8151b078aa",
     "selectors/scrollbar_c.png": "2aa4fa20701cdd6d8d56046069001186b5267e3ee7d0ef618ad2f4a683723e11",
     "selectors/selected_c.png": "2cc6390adae8a66453c12fb0332854a536dfdb36bc74d5c23e64e12838ecbebc",
-    "selectors/selected_e.png": "09abef57f4b58bd84a623bdf5faff46cc00fc45c74f107a317cedcf7e9357cd1",
+    "selectors/selected_e.png": "5bc5783e3fb9a459f4c153fbd47ac14a3a58813648ef6df3b09d550f4133fca9",
     "selectors/selected_w.png": "8ff750ba24780685d3b0339b4994befd6ebb5052dcaed66132850556e23b016c",
     "selectors/thumb_c.png": "edce6e3ea5a984b18b7f6e4bb63fa726195273e5a8cce45360bcd249d3f33df3",
     "theme.txt": "82e96ab385762ec8aea57d117d49b95da3bf27de6dd327a1aadbac417cea5815"
   },
   "verification": {
-    "date": "2026-11-08",
-    "environment": "QEMU/OVMF, stock GRUB 2.14; Debian and Fedora GRUB 2.12 compatibility coverage",
+    "date": "2026-12-10",
+    "environment": "QEMU x86_64 UEFI, OVMF, GRUB 2.14 (Arch 2:2.14-1)",
     "scenarios": [
       "auto",
-      "fallback",
       "manual",
-      "navigate",
-      "three",
-      "zero"
+      "navigate"
     ],
     "graphics_modes": [
-      "1280x720",
-      "9999x9999"
+      "1280x720"
     ],
     "boot_handoff": "Shared installer and console helper; visible Linux boot messages; no added delay."
   }

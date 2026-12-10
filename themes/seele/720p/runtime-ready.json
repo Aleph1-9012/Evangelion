@@ -13,7 +13,7 @@
   },
   "sha256": {
     "README.md": "6caa4da2d639a6602a27cda11b09d022cb6b8a1ec7d4f8c3378106b65bf9e327",
-    "background.png": "66ea4d1ea89414c5e96e2494a0e7329a40e06cf51c27713c4ef50eb8e627d84d",
+    "background.png": "fc23169e6a6d11b2bbf014b8adbaaba8fedb4692c2801cbdc6b7cdfbf295f667",
     "desktop.png": "ea246b9cd8927e0efe8371d85694bd14c6c35ac558e65c49b8ced8cf68b1e575",
     "fonts/seele-720p-menu.pf2": "b2bc474818c40058a7b471a388a87dd79cdf6f928709e77e42e1ae7c99566949",
     "fonts/seele-720p-timer.pf2": "a7960da6c111b1d4105d41a9fd1b287fc507b4f7a39f61d6e0532191f5200c39",
@@ -55,7 +55,7 @@
     "icons/evangelion-index-35.png": "2d928f6275dee33c9284b3846630a0041db83a783d0d2ad5abeb81b0d1d78d3d",
     "icons/evangelion-index-36.png": "1040c0450a5e396918864baeef0febb7f6767f53601d1ed1b6e41b2850d9aa49",
     "icons/evangelion-index-37.png": "693c37c1dc4b39381dae90ed9db4ea929faafc3562b8f2d85d2ed74c9b084640",
-    "icons/evangelion-index-38.png": "abfec3b526bf23fbd452430119ef202b01c66691f53fce3664c4f2b76003a083",
+    "icons/evangelion-index-38.png": "f0c7f96296ad997b22067ca7fbf097320af98747777c510dffd5b80afa8144a1",
     "icons/evangelion-index-39.png": "912c930c1a997691354c94971aeb947296eee76aa67777966d17bad532cc807f",
     "icons/evangelion-index-40.png": "d47853163dddcdfe14b680de4370a3e4c6f7cc470fd286c1659aa64b7b249d0f",
     "icons/evangelion-index-41.png": "0bf463c8862377400111c1f27d861861163f4f38f6c7c913ade97e530523f96d",
@@ -126,14 +126,14 @@
     "progress/cell-07.png": "527e7b2f53346b4e19dd3e790ae577a3a39a028566b2b870263e18bb160d99b1",
     "progress/cell-08.png": "527e7b2f53346b4e19dd3e790ae577a3a39a028566b2b870263e18bb160d99b1",
     "progress/cover-01.png": "85d6a5705b006cbd59d55ca95e2daf79121ec3f1ebbd9db09d8f7be2520e93dd",
-    "progress/cover-02.png": "0f6b71c7e8641542a443afaf2afae7584e86570acbbf765bfa06405195997ffe",
-    "progress/cover-03.png": "30b14be1fc6e85d4018d4b647b33a2cfed0c86d28ef60b3676293d0b782b3b35",
-    "progress/cover-04.png": "be603a3ccb27cd13c144ee0ed2d8b3e5bc085c2343b47cb4986f785b46a5c0eb",
-    "progress/cover-05.png": "b2412c04f2c5782b8fa74960925097b1d8b43db8f5f69d5c398db8ba8b03c601",
+    "progress/cover-02.png": "59aa4cfd78d0e0fd4d59f5d91d3f346ce5b3771b03fddefa999022edf630c5ca",
+    "progress/cover-03.png": "7077ead8fa9d4b5698850a2463a65d4fa4d69838764f2ddaf0746d5b5181b38b",
+    "progress/cover-04.png": "1814848a0bd3752de830df95bfbc96c1eddbcfac07729484b58bd558498e3dff",
+    "progress/cover-05.png": "59c09aa14f268e600140800d3c53e5e9981c214272acd8dd59483bff0b8bb96d",
     "progress/cover-06.png": "4ede8d8cb7b9c850f50e66691493282cce109dfd720335a613c390b30a9716c4",
-    "progress/cover-07.png": "5f5c509597d936c84e57e2e4e27ef284d8dee7fb04f37f2c880c77d7b2836863",
-    "progress/timer-base.png": "605470357e6bfcc347560e92a43d1d8e9374e0aeebbf25bf6088f90ef622c096",
-    "progress/timer-mask.png": "f950051b5b2e705c8264d1c9e22c46e8f9eca8b5fba309eadafedb1146f54593",
+    "progress/cover-07.png": "0913f57821dd0b3ff24ddbbc7858238b3ed2a3bcaa64184d3252b7056636d20f",
+    "progress/timer-base.png": "813a126efe4a01132dcd4ef2a8ec9589af3cda2e308b9a187475588e8dd47828",
+    "progress/timer-mask.png": "d9e78a405f23b98ff850fcdc579372ccdaeca9c071cad6cd1a6db1ab66bdffc3",
     "progress/transparent.png": "2aa4fa20701cdd6d8d56046069001186b5267e3ee7d0ef618ad2f4a683723e11",
     "selectors/item_c.png": "ed3c2208ed0693146e3eb988ad7ab3068e5aafc0d2ccfed8f871211ab98db0b8",
     "selectors/item_e.png": "fc57627fbbbe99f42024cc9df1c3af9d2c1f998d4ed5f7fcd2b58897c103747b",
@@ -146,19 +146,16 @@
     "theme.txt": "a299093a31cf6951494ad52ecf43c4f4e4d42353a3a8927bcc9226bc668914b0"
   },
   "verification": {
-    "date": "2026-11-08",
-    "environment": "QEMU/OVMF, stock GRUB 2.14; Debian and Fedora GRUB 2.12 compatibility coverage",
+    "date": "2026-12-10",
+    "environment": "QEMU x86_64 UEFI, OVMF, GRUB 2.14 (Arch 2:2.14-1)",
     "scenarios": [
       "auto",
-      "fallback",
       "manual",
       "navigate",
-      "three",
-      "zero"
+      "three"
     ],
     "graphics_modes": [
-      "1280x720",
-      "9999x9999"
+      "1280x720"
     ],
     "boot_handoff": "Shared installer and console helper; visible Linux boot messages; no added delay."
   }

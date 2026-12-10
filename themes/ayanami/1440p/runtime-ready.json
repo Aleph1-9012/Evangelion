@@ -13,7 +13,7 @@
   },
   "sha256": {
     "README.md": "ffc0172714cbeec3621c2c8ddd6d7f72ffcbe819f2af753487afc41d98c3d4ff",
-    "background.png": "692b552105e9f98125a587646e316d2e10565f714f1f389ea65df8bff3d23085",
+    "background.png": "7547d297fa5449c557b2e8aa9101d14708a841a85de95db163e6c4a35bb60a0f",
     "desktop.png": "d28905e74c7acd06a62c15a387137e38c5b53145b84b3fdd3005c14e8d6e24f1",
     "fonts/ayanami-1440p-menu.pf2": "70d58e50dd7a4440b01d38dd330e3bca9b69c3c7bb607f57ee0b2a390ad38da3",
     "fonts/ayanami-1440p-timer.pf2": "870bc6de14a72e8da54239c3ad130615a0b79660347d3d340d21d59358addb9f",
@@ -28,7 +28,7 @@
     "icons/evangelion-index-08.png": "7bbc6ec67653a5caa4e6f7a985e17dd10ccfd2ee846e0610370cce11d7bca418",
     "icons/evangelion-index-09.png": "f9b46316f94ebb8a918a9de55e63996ab7fb5ed79c51f577faf7ebfbff7787c9",
     "icons/evangelion-index-10.png": "05ac9114074f3a05e1677eacc0e8bd3719c125193c7adb8b8ef30a6e3e735793",
-    "icons/evangelion-index-11.png": "d43891d3c5d48ed1ffb2c40a6a8636ee2bc3cd8fc5b82b2c938c10ef818ec66a",
+    "icons/evangelion-index-11.png": "c645ca1c283a2c83b4f72a224592fe70ff9cec880f1a2e96890bbe3fb67bcb29",
     "icons/evangelion-index-12.png": "1bb4780e50966a49f63e7237870e397ae1439ed0853a12e20a1947c74cd2c6b8",
     "icons/evangelion-index-13.png": "bc84303f7f45bfdc9a4143440d2a76112456c1b338d285305e756dea907a4ec2",
     "icons/evangelion-index-14.png": "a743685972b0a82696c9f42a419f17620eb1344b8989c3496d71dda890fe3656",
@@ -61,10 +61,10 @@
     "icons/evangelion-index-41.png": "f12356c65058b386722309c1571a27baef13ec334c7cd55d4b586a18a7d96b0f",
     "icons/evangelion-index-42.png": "ee1b4d427c16691f4e2a8c528aae8cc274a819d6a2d70bda56bf2fb42b6e2afb",
     "icons/evangelion-index-43.png": "d10a2eae68b7da66b9e1a458f2f68d5a7653b23ec9ed17933246ec05c4d88e12",
-    "icons/evangelion-index-44.png": "efbc39dbbf7e7892317ec0d6aff558a12399e97e5a4cca0813e2bfe91e28f771",
+    "icons/evangelion-index-44.png": "7265359c424ac4513432f08dc8fdcf8d6e310ee32096ce8922049a4e9527f7e0",
     "icons/evangelion-index-45.png": "eea33d092205282ae3b415e6e46c51228f5b70a57f334e85bd406da000d13b64",
     "icons/evangelion-index-46.png": "0666f77486a6c56f85641f6675f52bc9812bcd41b56643e9cd3dbebe59c411da",
-    "icons/evangelion-index-47.png": "3f89f120a73f2c1753d26ded0580580818c9c953a35fb0637cea8dfc84bb0619",
+    "icons/evangelion-index-47.png": "a32664e4a625360d892452cd4c98c6c58299b029c2acb748dab7739887a12bb1",
     "icons/evangelion-index-48.png": "be5bce04d524e28276bdb2bd74aef066aaa569d3fc15aa5fe7d84405659c6df2",
     "icons/evangelion-index-49.png": "0266af84a5a06b1c0dad671f0342fb65cfca883f9fa5ee8caadb0624cc9eb4b4",
     "icons/evangelion-index-50.png": "208deb3c13ee38af0d20f3b6ab6c2a00415d9c2efc08e3adc7a8dae550e253ad",
@@ -91,7 +91,7 @@
     "icons/evangelion-index-71.png": "48acbb009ec95333c232c6f94c958442e96a4de176ee53df56da44f4739e9310",
     "icons/evangelion-index-72.png": "b5019083268156c1ef2bc106616097f65204bec1e38080f1280c13fc406dc8c9",
     "icons/evangelion-index-73.png": "34e9417a01e5f548455f5f154374f77c80f04855ca8b97a52407862bc8fe8e01",
-    "icons/evangelion-index-74.png": "ef2bc6599cf3eb2b0aab6fa0803444da431e343d94bcfbae072014d3bb373f3d",
+    "icons/evangelion-index-74.png": "9c7fab7e2d5c4f20972ee5f600c3fff1d8ac9759efb16679a6ce7ca5cbb28cac",
     "icons/evangelion-index-75.png": "d23b6e104386a65b22690294167bf64c93515739762dbe2f1d33998c4f84cf5b",
     "icons/evangelion-index-76.png": "0237903c836a9c0bfa5855e81bd7db259beb35f74e4bec6a90b187a757d67c6b",
     "icons/evangelion-index-77.png": "a831c9a8d6f84b94e8edf4693e63e0d5aee1b8d507de95c3d28b697ca21b8eae",
@@ -100,7 +100,7 @@
     "icons/evangelion-index-80.png": "c5c027e84e4b2880ffb61d392163621a1e00581175ca2b9704a69cdb9e709208",
     "icons/evangelion-index-81.png": "c0e812c22c8e8df88d3c6eb686d953846fdeaa4c1d2a697fa1abfe10bd8d5043",
     "icons/evangelion-index-82.png": "d8f266bb0b35063135f9b5e88eea0b525356fb6e1fc436d68b610f9bff7df7e0",
-    "icons/evangelion-index-83.png": "5e351f22e42ad0e49d3cef853f8f6f9eba4823ec0cef1813a0d8a9148ef5baf0",
+    "icons/evangelion-index-83.png": "8f9b4c5293537b1e7065e737ff920a4d4639f5b43bb2aa3a467562fb07747837",
     "icons/evangelion-index-84.png": "e94c96b89d47dc0214921cabac795fb56d4cdfd577985c3abdfc9844e34f3b1a",
     "icons/evangelion-index-85.png": "d7418ca4d2c224f8beaeda6be6e1e6999644dc1674b9e550295f2a6ac92ee01e",
     "icons/evangelion-index-86.png": "265da994f09c87e1373589cc48aded79745c75a34f05f1e4a6ec57570a6feb6d",
@@ -125,32 +125,28 @@
     "progress/cell-06.png": "9dae3d07a6ea3167a561fb358b6c66b12b15405d0b5ad56f961e02a4d93804ed",
     "progress/cell-07.png": "e6e2e1c407c30fd4d8866e02c8fe88fa2db80670765a7bb06c9b02f93c37e12b",
     "progress/cell-08.png": "c4b1ef6977953ace27fe8a8fbc7f8c0f7beda2a459c36405be36d436307c3115",
-    "progress/timer-base.png": "ae8356c8c265d6a1b76c0b590d87d5a1d9cedbe1a13396b04ebe60622a99210c",
-    "progress/timer-mask.png": "16026109397178d58e2c904e758e4b4e377921cdcf023e3856480d1581620f9c",
+    "progress/timer-base.png": "c1b2d563d726cdf92a500deff6ccd51f6ded066eb7bd2fd3892c372aba4071e5",
+    "progress/timer-mask.png": "0ac5219ad968e0df0f0736910d60deb865336332a7415829708c4f400860b9a7",
     "progress/transparent.png": "2aa4fa20701cdd6d8d56046069001186b5267e3ee7d0ef618ad2f4a683723e11",
     "selectors/item_e.png": "ae07585f2a212a3ade1fc7180bfd920b1329c86dfa679e3dd03ddb51439e3554",
     "selectors/item_w.png": "47a53d24039df4e99cc44775ef669f4f711cb2020a1252240b4e85eaf19f6118",
     "selectors/scrollbar_c.png": "2aa4fa20701cdd6d8d56046069001186b5267e3ee7d0ef618ad2f4a683723e11",
-    "selectors/selected_c.png": "0978c362540c5949a0cc90c09fa01c8b6ba4cf95186afcd337407fbd53a4136c",
+    "selectors/selected_c.png": "b6bee6372fde22e0eae4186be49c05deb962f9d35934997b3da9ebad0187ccf8",
     "selectors/selected_e.png": "ae07585f2a212a3ade1fc7180bfd920b1329c86dfa679e3dd03ddb51439e3554",
     "selectors/selected_w.png": "58be9f7853483d2f32384dfd3fa37c8cbdacacb7d7f2f97f2093f746d877bf79",
     "selectors/thumb_c.png": "c1650f919ee993386134be3e06732725260386abf62353eaceede3edabef85c6",
     "theme.txt": "e44fc6b0f5040e4ddda01f980d2ca3e709cbca9a5c0fc8a6cc62fcb68524240b"
   },
   "verification": {
-    "date": "2026-11-08",
-    "environment": "QEMU/OVMF, stock GRUB 2.14; Debian and Fedora GRUB 2.12 compatibility coverage",
+    "date": "2026-12-10",
+    "environment": "QEMU x86_64 UEFI, OVMF, GRUB 2.14 (Arch 2:2.14-1)",
     "scenarios": [
       "auto",
       "manual",
-      "navigate",
-      "three",
-      "uki"
+      "navigate"
     ],
     "graphics_modes": [
-      "2560x1440",
-      "2560x1600",
-      "3840x2160"
+      "2560x1440"
     ],
     "boot_handoff": "Shared installer and console helper; visible Linux boot messages; no added delay."
   }

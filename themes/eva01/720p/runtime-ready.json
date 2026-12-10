@@ -13,7 +13,7 @@
   },
   "sha256": {
     "README.md": "9531581fc2bd38890f057738e8478bc2ceba2f2e57f5ee8b943a2294543dd688",
-    "background.png": "cf605c5fbd1cd3b6930494be07af60ec3b8a3eb4173b8bcd5299b9d0f37c2525",
+    "background.png": "16baf048781cb2542ddcbda306badeca22534a8299ae91ac53f3d331f8fda9c3",
     "desktop.png": "c47dd9465c00e9a0c8b85e9ea58d3034a0d23b9cf926113602f3460752a4eb96",
     "fonts/eva01-720p-menu.pf2": "77230071171cc577a34e900f87b3d466868bca0eb029a4a8bc6fa603668a295c",
     "fonts/eva01-720p-timer.pf2": "3026d987cf2caf75415c8f948efd986bbdb44ff2cca8cb8a797743172f30f237",
@@ -26,20 +26,18 @@
     "selectors/scrollbar_c.png": "2aa4fa20701cdd6d8d56046069001186b5267e3ee7d0ef618ad2f4a683723e11",
     "selectors/selected_c.png": "7bd3853c399936c82e82650f34e290d7e18acb13287763ff2c5f3355cf50a3a5",
     "selectors/selected_e.png": "5d7b6241d2bb0a9845f1e66c78dea2c19ceea3fafd96524146fecdda3f78f64a",
-    "selectors/selected_w.png": "f0f4420a566f096ddc44c99e58a322af9781a5afc38f0172c036865a258bffc0",
+    "selectors/selected_w.png": "b95796482d7efceadc20e0b0b49e16bdc9e41c82b6061c53b65d9a9998648f00",
     "selectors/thumb_c.png": "f5e345348e2511ee5dd852999d6efe808a944450a587843267f969e0422a3e63",
     "theme.txt": "4eae2e6d4e7686503e337ed4800b5d92dd11af0dfad57802741d8a6945bffa49"
   },
   "verification": {
-    "date": "2026-11-08",
-    "environment": "QEMU/OVMF, stock GRUB 2.14; Debian and Fedora GRUB 2.12 compatibility coverage",
+    "date": "2026-12-10",
+    "environment": "QEMU x86_64 UEFI, OVMF, GRUB 2.14 (Arch 2:2.14-1)",
     "scenarios": [
       "auto",
       "fallback",
       "manual",
-      "navigate",
-      "three",
-      "zero"
+      "navigate"
     ],
     "graphics_modes": [
       "1280x720",

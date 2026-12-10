@@ -13,7 +13,7 @@
   },
   "sha256": {
     "README.md": "682400e790cfc4ba8ff66e8faffc829d1ad397df6498b3d39aa9ef9c30e7a80d",
-    "background.png": "cb08036be5081481c8e55777ffc6607084ebc9149e1f4c152a7ef8f14099fcc2",
+    "background.png": "14e62c11b2510f7df46e311c5db28e545c86e971650e979a4845fad637633949",
     "desktop.png": "1b3d52f66876071f7ee6b1a5a7df4b4745e243a794d56c68fa552497a73166f2",
     "fonts/penpen-1080p-menu.pf2": "56c1f9e0441dedb1e8b87aa6e4055d69987a918be474e4cb8e56fd4cd0bd4e1a",
     "fonts/penpen-1080p-timer.pf2": "506f2f44f88b1d65a1d2e651d524fded78568286b674164ac9f274b959e5e9ad",
@@ -23,7 +23,7 @@
     "progress/cell-03.png": "c23cb0d0ac17384fd5de413b5111a64ba2a956766fc68c114b38ec4baebdee74",
     "progress/cell-04.png": "17ba7429fe4b587f33589a228aa8cf07c0c36f5f338796d14b2a299f9d9eca4e",
     "progress/cell-05.png": "72079839b08a95ce91ba53f05a6667f589ff15e3e6c8dd7ae330a6f0ba2c72aa",
-    "progress/timer-mask.png": "4a5d3cd1d1d866530ede8ba772af53c08086acdeccd29e3f10e6f5c4854dcbe0",
+    "progress/timer-mask.png": "b71ecdb9d0be60fbadaeac1c1aa8b84832ea8cf77b10e4f5644b3f4f68dc9369",
     "progress/transparent.png": "2aa4fa20701cdd6d8d56046069001186b5267e3ee7d0ef618ad2f4a683723e11",
     "selectors/item_e.png": "e2cbe913fe435150afdd94bc7d713bc63c424d9b76b4f3aceaba3b6ce29ef630",
     "selectors/item_w.png": "17901ad374bf373e3e94c696534440d4c1e783eca73b43faca36da17858ddf2c",
@@ -35,14 +35,12 @@
     "theme.txt": "a4e28ea6ff89ffd5938a5c67727e8e6bfe60c8b283259b1d3632a5e9fdddb4e6"
   },
   "verification": {
-    "date": "2026-11-08",
-    "environment": "QEMU/OVMF, stock GRUB 2.14; Debian and Fedora GRUB 2.12 compatibility coverage",
+    "date": "2026-12-10",
+    "environment": "QEMU x86_64 UEFI, OVMF, GRUB 2.14 (Arch 2:2.14-1)",
     "scenarios": [
       "auto",
       "manual",
-      "navigate",
-      "submenu",
-      "three"
+      "navigate"
     ],
     "graphics_modes": [
       "1920x1080"

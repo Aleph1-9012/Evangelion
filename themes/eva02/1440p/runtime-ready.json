@@ -14,7 +14,7 @@
   },
   "sha256": {
     "README.md": "b3a86fd5620eb80b02d8f308737de108043eff293321451375ef7fad1903a4b2",
-    "background.png": "23cd9196efb1b7d1499e25d219bad67c2c344e2cd452fa909ed5b555d4f1e8d6",
+    "background.png": "b36b40836cc2e6ad6ef6e5a1f13383e34d1517030b35d36e8a478c6d3f5cdc35",
     "desktop.png": "8f44269541153f8d2995851c35dd20c3999f0b9c6db0a1919978786deeb1b2e1",
     "fonts/eva02-1440p-menu.pf2": "2474a73cf012e913a361e9b2d1f73d09c786390696e5cd4713aa7d386c395d99",
     "fonts/eva02-1440p-selected.pf2": "bdd4c1405945a83d3026167e570bf86fb3d6e3a09d8b34305b2b86b33db5c263",
@@ -22,30 +22,26 @@
     "fonts/terminal.pf2": "3044b6c932fda23803570fe1d2c0a8ea4538800c29d162d6101b351260635dce",
     "progress/elapsed_c.png": "d021d2504190b8d62feb2a35b830e666ad1b4917f77ae281b78f3c2e6ec97470",
     "progress/frame_c.png": "9df8cc0ac96a98999bffa9db853924d62cca9990a5db99ee57e4795810aae0ed",
-    "progress/timer-mask.png": "42581758e9b6f8cfe1da1a70e25fd61a06502c4be5403ff6da60db6f0c409e78",
+    "progress/timer-mask.png": "927f68ac023f06f4974f0e34d3d982ea4b8f49135aa221b010f7ae078a26aecb",
     "selectors/item_e.png": "dd221d688653819de41d5d6b670c3cd3ecb7dde6581452a68f11f0ed647faea3",
     "selectors/item_w.png": "30f4312a50d72849e2bf452f1f13c33d46d9ee01fac041a5b14a8d2c6f9697d8",
     "selectors/scrollbar_c.png": "2aa4fa20701cdd6d8d56046069001186b5267e3ee7d0ef618ad2f4a683723e11",
-    "selectors/selected_c.png": "f94b8945bb81cd896752f33547e354ffc1d68eb4a6147134b95426713ad50918",
+    "selectors/selected_c.png": "6884c695366f2ef3c8eaad5d5c68b470aac2f971c2b63438807c9920b8bac776",
     "selectors/selected_e.png": "23970bf6caa32e9b53f539bbf807d1c88650e2dad4f56ea287b8062d41ca6a62",
-    "selectors/selected_w.png": "049aaaebe2cb09d63cd4b478cc0ce9cc8c62a0b5e180e2e84e8c9f8b7b6ec148",
+    "selectors/selected_w.png": "5ca125d875bea6720c6d554dfb5d26a1ff68ac4d7d43d40e635cc1fd63cd29e2",
     "selectors/thumb_c.png": "9f33c4843bf24f6a377144dbec531874ea57e7ab510d738e88989a24030cbbd5",
     "theme.txt": "3b157b429f56877c321b861a06535840b0c96bff79402acebacc7f7c1f8684bb"
   },
   "verification": {
-    "date": "2026-11-08",
-    "environment": "QEMU/OVMF, stock GRUB 2.14; Debian and Fedora GRUB 2.12 compatibility coverage",
+    "date": "2026-12-10",
+    "environment": "QEMU x86_64 UEFI, OVMF, GRUB 2.14 (Arch 2:2.14-1)",
     "scenarios": [
       "auto",
       "manual",
-      "navigate",
-      "three",
-      "uki"
+      "navigate"
     ],
     "graphics_modes": [
-      "2560x1440",
-      "2560x1600",
-      "3840x2160"
+      "2560x1440"
     ],
     "boot_handoff": "Shared installer and console helper; visible Linux boot messages; no added delay."
   }
