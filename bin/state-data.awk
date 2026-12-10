@@ -70,6 +70,8 @@ BEGIN {
         } else {
             printf "%s", jv[result]
         }
+    } else if (op == "canonical") {
+        print encode(id)
     } else if (op == "pairs") {
         pairs(args[2] != "" ? field(id, args[2]) : id)
     } else if (op == "hashes") {

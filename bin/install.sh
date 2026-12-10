@@ -38,12 +38,12 @@ BOOT_DISPLAY=''
 STATE_DATA=null MANAGER_DATA=null
 # UNUSED_PATH receives paths that are only checked.
 # shellcheck disable=SC2034
-SAFE_PATH_ERROR='' UNUSED_PATH='' REPO_IN_ROOT=1 EVA_UMASK=0022 EVA_GID=0
+SAFE_PATH_ERROR='' UNUSED_PATH='' REPO_IN_ROOT=1
 NEXT_FILE=0
 # Plan values are private temporary files; an empty value means removal.
-declare -A PLAN=() FILES=() SAVED=() CREATED_SET=() OLD_COPY=() OLD_MODE=() OLD_OWNER=() SAFE_DIRECTORIES=()
+declare -A PLAN=() FILES=() SAVED=()
 declare -a SAVED_ORDER=() CREATED_DIRS=() STAGED=() STAGED_TARGETS=()
-STAGED_DONE=0 TEMP_TARGET=''
+STAGED_DONE=0
 
 die() { printf 'eva: %s\n' "$*" >&2; exit 1; }
 need() { command -v "$1" >/dev/null || die "$1 is required."; }
@@ -55,23 +55,10 @@ record() { awk -f "$EVA_REPO/bin/state-data.awk" -- "$@"; }
 # This runs in the current shell: path checks are on every per-file step, and
 # a command substitution would fork once per call. Returns 1 for unsafe paths.
 safe_path_to() {
-    local _sp_relative=$3 _sp_part _sp_cursor=$2 _sp_parent _sp_key
+    local _sp_relative=$3 _sp_part _sp_cursor=$2
     local -a _sp_parts
-    if [[ ! $_sp_relative =~ ^[A-Za-z0-9_./-]+$ || $_sp_relative == /* ]]; then
+    if [[ ! $_sp_relative =~ ^[A-Za-z0-9_./-]+$ || $_sp_relative == /* || $_sp_relative == */ ]]; then
         SAFE_PATH_ERROR="Unsafe relative path: $_sp_relative"; return 1
-    fi
-    _sp_parent=${_sp_relative%/*}
-    _sp_key=$2//$_sp_parent
-    if [[ $_sp_parent != "$_sp_relative" && -v SAFE_DIRECTORIES[$_sp_key] ]]; then
-        # The parent was validated and is an existing real directory; check the last part.
-        _sp_part=${_sp_relative##*/}
-        _sp_cursor=${SAFE_DIRECTORIES[$_sp_key]}/$_sp_part
-        if [[ -z $_sp_part || $_sp_part == . || $_sp_part == .. ]]; then
-            SAFE_PATH_ERROR="Unsafe relative path: $_sp_relative"; return 1
-        fi
-        if [[ -L $_sp_cursor ]]; then SAFE_PATH_ERROR="Refusing symlink: $_sp_cursor"; return 1; fi
-        printf -v "$1" '%s' "$_sp_cursor"
-        return 0
     fi
     IFS=/ read -r -a _sp_parts <<< "$_sp_relative"
     for _sp_part in "${_sp_parts[@]}"; do
@@ -81,7 +68,6 @@ safe_path_to() {
         _sp_cursor=${_sp_cursor%/}/$_sp_part
         if [[ -L $_sp_cursor ]]; then SAFE_PATH_ERROR="Refusing symlink: $_sp_cursor"; return 1; fi
     done
-    if [[ $_sp_parent != "$_sp_relative" && -d ${_sp_cursor%/*} ]]; then SAFE_DIRECTORIES["$_sp_key"]=${_sp_cursor%/*}; fi
     printf -v "$1" '%s' "$_sp_cursor"
 }
 
@@ -743,116 +729,48 @@ display_plan() {
     if needs_generation; then printf 'Regenerate and syntax-check /%s; retain one prior configuration at /%s.\n' "$CONFIG" "$BACKUP"; fi
 }
 
-# Back up every file the plan replaces or removes and create missing parent
-# directories, each in a few batched processes rather than one per file.
-prepare_transaction() {
-    local relative path parent i
-    local -a existing=() existing_relative=() copies=() details=() missing=()
-    local -A directories=()
-    for relative in "${!PLAN[@]}"; do
-        resolve path "$ROOT" "$relative"; regular_or_absent "$path"
-        if [[ -f $path ]]; then
-            existing+=("$path"); existing_relative+=("$relative")
-        elif [[ -n ${PLAN[$relative]} ]]; then
-            OLD_COPY["$relative"]=
-            parent=${path%/*}
-            while [[ ! -d $parent && ! -v directories[$parent] ]]; do directories["$parent"]=1; parent=${parent%/*}; done
-        else
-            OLD_COPY["$relative"]=
-        fi
-    done
-    if ((${#existing[@]})); then
-        mkdir -- "$WORK/old-tree"
-        for ((i=0; i<${#existing[@]}; i+=256)); do
-            cp -p --parents -- "${existing[@]:i:256}" "$WORK/old-tree"
-        done
-        for ((i=0; i<${#existing[@]}; i++)); do copies+=("$WORK/old-tree${existing[$i]}"); done
-        for ((i=0; i<${#copies[@]}; i+=256)); do
-            mapfile -t -O "${#details[@]}" details < <(stat -c '%a %u:%g' -- "${copies[@]:i:256}")
-        done
-        ((${#details[@]} == ${#copies[@]})) || die 'Cannot read saved file attributes'
-        for ((i=0; i<${#copies[@]}; i++)); do
-            relative=${existing_relative[$i]}
-            OLD_COPY["$relative"]=${copies[$i]}
-            OLD_MODE["$relative"]=${details[$i]% *}; OLD_OWNER["$relative"]=${details[$i]#* }
-        done
-    fi
-    if ((${#directories[@]})); then
-        # Sorted paths list each parent before its children.
-        mapfile -t missing < <(printf '%s\n' "${!directories[@]}" | sort)
-        for ((i=0; i<${#missing[@]}; i+=256)); do mkdir -m 755 -- "${missing[@]:i:256}"; done
-        for parent in "${missing[@]}"; do CREATED_SET["$parent"]=1; CREATED_DIRS+=("$parent"); done
-    fi
-}
-
 remember() {
     local relative=$1 path index parent i
     [[ ! -v SAVED[$relative] ]] || return 0
     resolve path "$ROOT" "$relative"; regular_or_absent "$path"
     index=${#SAVED_ORDER[@]}
-    if [[ ! -v OLD_COPY[$relative] ]]; then
-        OLD_COPY["$relative"]=
-        if [[ -f $path ]]; then cp -p -- "$path" "$WORK/old/$index"; OLD_COPY["$relative"]=$WORK/old/$index; fi
-    fi
+    if [[ -f $path ]]; then cp -p -- "$path" "$WORK/old/$index"; fi
     SAVED_ORDER+=("$relative"); SAVED["$relative"]=$index
     local -a missing=()
     parent=${path%/*}
     while [[ ! -d $parent ]]; do missing+=("$parent"); parent=${parent%/*}; done
     for ((i=${#missing[@]}-1; i>=0; i--)); do
         parent=${missing[$i]}
-        if [[ ! -v CREATED_SET[$parent] ]]; then
-            mkdir -m 755 -- "$parent"
-            CREATED_SET["$parent"]=1; CREATED_DIRS+=("$parent")
-        fi
+        mkdir -m 755 -- "$parent"
+        CREATED_DIRS+=("$parent")
     done
 }
 
-# Create a private temporary copy of SOURCE beside RELATIVE with its final
-# owner and mode. Sets ATOMIC_TEMP and TEMP_TARGET; the caller renames it.
 write_temp() {
-    local relative=$1 source=$2 override=${3:-} path old mode=644 owner='' stamp suffix candidate attempt
+    local relative=$1 source=$2 override=${3:-} path old mode=644 stamp
     safe_path_to path "$ROOT" "$relative" || return 1
     [[ ! -e $path || -f $path ]] || return 1
-    old=${OLD_COPY[$relative]:-}
-    if [[ -n $old && -f $old ]]; then
-        if [[ -v OLD_MODE[$relative] ]]; then
-            mode=${OLD_MODE[$relative]}; owner=${OLD_OWNER[$relative]}
-        else
-            read -r mode owner < <(stat -c '%a %u:%g' -- "$old") && [[ -n $owner ]] || return 1
-        fi
-    fi
+    old=$WORK/old/${SAVED[$relative]}
+    if [[ -f $old ]]; then mode=$(stat -c %a -- "$old") || return 1; fi
     mode=${override:-$mode}
-    # Create the file in the shell with O_EXCL; the umask supplies the common
-    # modes, so most files need no mktemp or chmod process.
-    ATOMIC_TEMP=
-    for ((attempt=0; attempt<8; attempt++)); do
-        printf -v suffix '%04x%04x%04x' "$RANDOM" "$RANDOM" "$RANDOM"
-        candidate=${path%/*}/.${path##*/}.evangelion-$suffix
-        if [[ -e $candidate || -L $candidate ]]; then continue; fi
-        if [[ $mode == 644 ]]; then umask 022; else umask 077; fi
-        set -C
-        if { : > "$candidate"; } 2>/dev/null; then ATOMIC_TEMP=$candidate; fi
-        set +C
-        umask "$EVA_UMASK"
-        if [[ -n $ATOMIC_TEMP ]]; then break; fi
-    done
-    [[ -n $ATOMIC_TEMP ]] || return 1
+    ATOMIC_TEMP=$(mktemp "${path%/*}/.${path##*/}.evangelion-XXXXXX") || return 1
     cat -- "$source" > "$ATOMIC_TEMP" || return 1
-    if ((EUID == 0)) && [[ -n $owner && $owner != "$EUID:$EVA_GID" ]]; then chown -- "$owner" "$ATOMIC_TEMP" || return 1; fi
-    if [[ $mode != 644 && $mode != 600 ]]; then chmod "$mode" -- "$ATOMIC_TEMP" || return 1; fi
+    if ((EUID == 0)) && [[ -f $old ]]; then chown --reference="$old" -- "$ATOMIC_TEMP" || return 1; fi
+    chmod "$mode" -- "$ATOMIC_TEMP" || return 1
     case $relative in
         "$RUNTIME/bls/stamp"|"$PREVIOUS/bls/stamp")
             read -r stamp < "$source"
             [[ $stamp =~ ^[0-9]{1,12}$ ]] || return 1
             touch -d "@$stamp" -- "$ATOMIC_TEMP" || return 1;;
     esac
-    TEMP_TARGET=$path
 }
 
 atomic_write() {
+    local target
     write_temp "$@" || return 1
     sync -f -- "$ATOMIC_TEMP" || return 1
-    mv -fT -- "$ATOMIC_TEMP" "$TEMP_TARGET" || return 1
+    safe_path_to target "$ROOT" "$1" || return 1
+    mv -fT -- "$ATOMIC_TEMP" "$target" || return 1
     ATOMIC_TEMP=
 }
 
@@ -875,39 +793,53 @@ commit_staged() {
     done
     sync -f -- "${flush[@]}" || die 'Cannot flush staged files'
     for ((i=STAGED_DONE; i<${#STAGED[@]}; i++)); do
-        mv -fT -- "${STAGED[$i]}" "${STAGED_TARGETS[$i]}" || die 'Cannot install staged file'
+        resolve path "$ROOT" "${STAGED_TARGETS[$i]}"
+        mv -fT -- "${STAGED[$i]}" "$path" || die 'Cannot install staged file'
         STAGED_DONE=$((i + 1))
     done
 }
 
 transaction_change() {
-    local relative=$1 source=${2:-} mode=${3:-}
+    local relative=$1 source=${2:-} mode=${3:-} path
     remember "$relative"
-    if [[ -z $source ]]; then rm -f -- "$ROOT/$relative"; else atomic_write "$relative" "$source" "$mode"; fi
+    if [[ -z $source ]]; then
+        resolve path "$ROOT" "$relative"; rm -f -- "$path"
+    else atomic_write "$relative" "$source" "$mode"; fi
+}
+
+remove_temp() {
+    local checked
+    [[ -n $1 ]] || return 0
+    safe_path_to checked "$ROOT" "${1#"${ROOT%/}/"}" && rm -f -- "$checked"
 }
 
 cleanup() {
     local status=$? i relative old path failed=0
     trap - EXIT INT TERM HUP
     set +e
-    [[ -z $ATOMIC_TEMP ]] || rm -f -- "$ATOMIC_TEMP"
+    remove_temp "$ATOMIC_TEMP" || failed=1
     ATOMIC_TEMP=
-    for ((i=STAGED_DONE; i<${#STAGED[@]}; i+=256)); do rm -f -- "${STAGED[@]:i:256}"; done
+    for ((i=STAGED_DONE; i<${#STAGED[@]}; i++)); do remove_temp "${STAGED[$i]}" || failed=1; done
     STAGED_DONE=${#STAGED[@]}
     if ((TRANSACTION)); then
         for ((i=${#SAVED_ORDER[@]}-1; i>=0; i--)); do
-            relative=${SAVED_ORDER[$i]}; old=${OLD_COPY[$relative]:-}
+            relative=${SAVED_ORDER[$i]}; old=$WORK/old/$i
             safe_path_to path "$ROOT" "$relative" || { failed=1; continue; }
             if [[ -n $old && -f $old ]]; then
-                atomic_write "$relative" "$old" || failed=1
+                if ! atomic_write "$relative" "$old"; then
+                    failed=1; remove_temp "$ATOMIC_TEMP"; ATOMIC_TEMP=
+                fi
             else rm -f -- "$path" || failed=1; fi
         done
-        for ((i=${#CREATED_DIRS[@]}-1; i>=0; i--)); do rmdir -- "${CREATED_DIRS[$i]}" 2>/dev/null || :; done
+        for ((i=${#CREATED_DIRS[@]}-1; i>=0; i--)); do
+            relative=${CREATED_DIRS[$i]#"${ROOT%/}/"}
+            safe_path_to path "$ROOT" "$relative" && rmdir -- "$path" || failed=1
+        done
         if ((failed)); then printf 'eva: Recovery was incomplete. Saved files remain at %s.\n' "$WORK" >&2
         else printf 'Operation failed; changed files were restored and the previous grub.cfg retained.\n' >&2; fi
         ((status != 0)) || status=1
     fi
-    [[ -z $ATOMIC_TEMP ]] || rm -f -- "$ATOMIC_TEMP"
+    remove_temp "$ATOMIC_TEMP" || failed=1
     [[ -z $CANDIDATE ]] || rm -f -- "$CANDIDATE" "$CANDIDATE.new"
     if [[ -n $WORK ]] && ((failed == 0)); then rm -rf -- "$WORK"; fi
     if ((status > 0 && status < 128)); then status=1; fi
@@ -937,7 +869,7 @@ remove_empty_owned_dirs() {
 }
 
 apply_changes() {
-    local relative mode regenerate=0 checker i
+    local relative path mode regenerate=0 checker
     local -a generator=() removals=()
     ((${#PLAN[@]})) || needs_generation || { printf 'Already in the requested state; no changes.\n'; return; }
     [[ $ROOT != / || $EUID == 0 ]] || die 'Host installation requires root; inspect --dry-run before running with sudo'
@@ -959,21 +891,22 @@ apply_changes() {
         CANDIDATE=$(mktemp "${ROOT%/}/$GRUB_DIR/.grub.cfg.evangelion-XXXXXX")
     fi
     TRANSACTION=1
-    prepare_transaction
     for relative in "${!PLAN[@]}"; do
         [[ $relative != "$STATE" && $relative != "$MANAGER" ]] || continue
         if [[ -z ${PLAN[$relative]} ]]; then
-            remember "$relative"; removals+=("$ROOT/$relative")
+            remember "$relative"; removals+=("$relative")
             continue
         fi
         mode=
         case $relative in "$HOOK"|"$COMMAND"|"$LIBRARY/bin/eva"|"$LIBRARY/bin/install.sh"|"$BOOT_PROXY"|"$KERNEL_HOOK") mode=755;; "$PREVIOUS/"*) mode=600;; esac
         remember "$relative"
         write_temp "$relative" "${PLAN[$relative]}" "$mode" || die "Cannot write /$relative"
-        STAGED+=("$ATOMIC_TEMP"); STAGED_TARGETS+=("$TEMP_TARGET"); ATOMIC_TEMP=
+        STAGED+=("$ATOMIC_TEMP"); STAGED_TARGETS+=("$relative"); ATOMIC_TEMP=
     done
     commit_staged
-    for ((i=0; i<${#removals[@]}; i+=256)); do rm -f -- "${removals[@]:i:256}"; done
+    for relative in "${removals[@]}"; do
+        resolve path "$ROOT" "$relative"; rm -f -- "$path"
+    done
     if ((regenerate)); then
         "${generator[@]}" "$CANDIDATE" || die "GRUB configuration generation failed"
         if [[ $ACTION != uninstall ]]; then
@@ -1014,7 +947,6 @@ init_workspace() {
     need awk; need sha256sum; need flock
     ROOT=$(realpath -e -- "$ROOT")
     [[ -d $ROOT ]] || die '--root must be an existing directory'
-    EVA_UMASK=$(umask) EVA_GID=$(id -g)
     # Planned files can come straight from a checkout that this operation cannot modify.
     REPO_IN_ROOT=0
     if [[ $EVA_REPO -ef ${ROOT%/}/$LIBRARY ]]; then REPO_IN_ROOT=1; fi
