@@ -1,3 +1,8 @@
+# Version 2.2.6
+
+- Fixed [issue #6](https://github.com/Aleph1-9012/Evangelion/issues/6). On Ubuntu 26.04, installing from a terminal could reject a valid GRUB configuration and roll back. The installer now checks the entire loader and still rejects missing or modified loaders.
+- Updated the [managed defaults example](ADVANCED.md#exact-changes) to show how the installer saves your boot display choice.
+
 # Version 2.2.5
 
 - All eight themes, previews and wallpapers use lossless PNG compression. The download is about 11% smaller than 2.2.4 and preserves the original pixels.

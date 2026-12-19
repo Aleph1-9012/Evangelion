@@ -50,6 +50,8 @@ need() { command -v "$1" >/dev/null || die "$1 is required."; }
 sha() { local result; result=$(sha256sum -- "$1") || die "Cannot hash $1"; printf '%s' "${result%% *}"; }
 shell_quote() { printf "'%s'" "${1//\'/\'\\\'\'}"; }
 record() { awk -f "$EVA_REPO/bin/state-data.awk" -- "$@"; }
+# With terminal output, some mawk versions read only the first line despite RS.
+check_record() { record "$@" >/dev/null; }
 
 # Resolve RELATIVE below BASE into the variable named by the first argument.
 # This runs in the current shell: path checks are on every per-file step, and
@@ -117,7 +119,7 @@ mode_for() {
 
 validate_hashes() {
     local data=$1 prefix=$2 path
-    record hashes <<< "$data" || die 'Unsafe ownership manifest'
+    check_record hashes <<< "$data" || die 'Unsafe ownership manifest'
     while IFS=$'\t' read -r path _; do
         [[ -n $path ]] || continue
         resolve UNUSED_PATH "$ROOT" "$path"
@@ -128,7 +130,7 @@ validate_hashes() {
 
 validate_choice() {
     local data=$1 theme profile mode
-    record choice "$RUNTIME" <<< "$data" || die 'Invalid theme-choice record'
+    check_record choice "$RUNTIME" <<< "$data" || die 'Invalid theme-choice record'
     theme=$(record get theme <<< "$data"); profile=$(record get profile <<< "$data"); mode=$(record get gfxmode <<< "$data")
     [[ $theme =~ ^[a-z][a-z0-9_-]*$ ]] || die 'Invalid theme-choice record'
     mode_for "$profile" "$mode" >/dev/null
@@ -142,7 +144,7 @@ load_state() {
     resolve path "$ROOT" "$STATE"; regular_or_absent "$path"
     if [[ -f $path ]]; then
         STATE_DATA=$(cat -- "$path")
-        record state "$BEGIN" "$LEGACY_BEGIN" <<< "$STATE_DATA" || die 'Unsupported or damaged ownership manifest'
+        check_record state "$BEGIN" "$LEGACY_BEGIN" <<< "$STATE_DATA" || die 'Unsupported or damaged ownership manifest'
         validate_choice "$STATE_DATA"
         validate_hashes "$(record get boot_files '{}' <<< "$STATE_DATA")" "$BOOT_RUNTIME"
         if [[ $(record get previous null <<< "$STATE_DATA") != null ]]; then validate_choice "$(record get previous <<< "$STATE_DATA")"; fi
@@ -155,7 +157,7 @@ load_manager() {
     resolve path "$ROOT" "$MANAGER"; regular_or_absent "$path"
     if [[ -f $path ]]; then
         MANAGER_DATA=$(cat -- "$path")
-        record manager <<< "$MANAGER_DATA" || die 'Unsupported or damaged manager manifest'
+        check_record manager <<< "$MANAGER_DATA" || die 'Unsupported or damaged manager manifest'
         validate_hashes "$(record get files <<< "$MANAGER_DATA")" "$LIBRARY"
     fi
 }
@@ -313,7 +315,7 @@ read_inventory() {
 source_files() {
     local theme=$1 profile=$2 base ready native path relative hashes expected
     local -n runtime_result=$3
-    local -A assets=() profile_runtime=()
+    local -A assets=()
     local -a paths=()
     resolve base "$SOURCE" "$theme/$profile"
     resolve ready "$base" runtime-ready.json
@@ -322,20 +324,18 @@ source_files() {
     expected=$(record readiness "$theme" "$profile" "$native" < "$ready") || die "Invalid readiness record: $theme/$profile"
     while IFS=$'\t' read -r relative _; do resolve UNUSED_PATH "$base" "$relative"; done < <(record pairs <<< "$expected")
     read_inventory "$base" paths
+    runtime_result=()
     for path in "${paths[@]}"; do
         relative=${path#"$base/"}
         resolve UNUSED_PATH "$base" "$relative"
         [[ -f $path || -d $path ]] || die "Source contains a non-regular file: $path"
         [[ -f $path && $relative != runtime-ready.json ]] || continue
-        # shellcheck disable=SC2034
         assets["$relative"]=$path
-        case $relative in theme.txt|cards.cfg|*.png|fonts/*.pf2|modules/*/evangelion_cards.mod) profile_runtime["$RUNTIME/$relative"]=$path;; esac
+        case $relative in theme.txt|cards.cfg|*.png|fonts/*.pf2|modules/*/evangelion_cards.mod) runtime_result["$RUNTIME/$relative"]=$path;; esac
     done
     hashes=$(hash_map assets) || die 'Cannot hash theme assets'
     [[ $hashes == "$expected" ]] || die "Runtime files differ from the readiness record; rebuild: $theme/$profile"
-    validate_references profile_runtime
-    runtime_result=()
-    for relative in "${!profile_runtime[@]}"; do runtime_result["$relative"]=${profile_runtime[$relative]}; done
+    validate_references runtime_result
     if [[ -n ${4:-} ]]; then
         local -n profile_result=$4
         profile_result=([runtime-ready.json]="$ready")
@@ -658,7 +658,7 @@ plan_changes() {
     hashes=$(hash_map FILES)
     printf '%s\n' "$hashes" > "$WORK/files.json"
     previous=$old_previous
-    if [[ $ACTION != refresh && $STATE_DATA != null ]] && ! record same-choice "$THEME" "$PROFILE" "$mode" "$WORK/files.json" "$BOOT_DISPLAY" <<< "$STATE_DATA"; then
+    if [[ $ACTION != refresh && $STATE_DATA != null ]] && ! check_record same-choice "$THEME" "$PROFILE" "$mode" "$WORK/files.json" "$BOOT_DISPLAY" <<< "$STATE_DATA"; then
         while IFS=$'\t' read -r relative expected; do
             resolve path "$ROOT" "$relative"
             [[ -f $path ]] || die "Current theme cannot be saved for rollback: /$relative is missing or modified"
@@ -922,7 +922,7 @@ apply_changes() {
             if grep -qF '# Evangelion exact-mode loader' "$CANDIDATE"; then die 'Generated config still contains the Evangelion loader'; fi
         else
             tail -n +3 "$ROOT/$HOOK" > "$WORK/expected-loader"
-            record contains "$CANDIDATE" "$WORK/expected-loader" || die 'Generated config omitted or changed the Evangelion loader'
+            check_record contains "$CANDIDATE" "$WORK/expected-loader" || die 'Generated config omitted or changed the Evangelion loader'
         fi
         if ! cmp -s -- "$ROOT/$CONFIG" "$CANDIDATE"; then
             transaction_change "$BACKUP" "$ROOT/$CONFIG" 600

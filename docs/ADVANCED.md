@@ -41,7 +41,7 @@ eva list
 sudo eva status
 ```
 
-The chooser defaults to the current theme and profile. `list` requires no root privileges. `status` reports the configured theme, profile, requested graphics mode and previous choice. It does not claim to measure the framebuffer used by firmware. Long-lived command and catalog files are independent of the original checkout.
+The chooser defaults to the current theme and profile. `list` requires no root privileges. `status` reports the configured theme, profile, requested graphics mode, boot display and previous choice. It does not claim to measure the framebuffer used by firmware. Long-lived command and catalog files are independent of the original checkout.
 
 Run `sudo ./install.sh --no-apply` to install the command and catalog without changing GRUB. When invoked without arguments in a noninteractive terminal, `install.sh` also installs only the catalog and command. An explicit `choose` requires an interactive terminal. Invalid choices prompt again; EOF or Ctrl-C exits before applying a selection. No extra confirmation follows a valid selection.
 
@@ -171,7 +171,7 @@ GRUB theme components.
 
 The dry run prints the complete proposed loader, a unified diff of `/etc/default/grub`, and the size and SHA256 of every runtime file to copy. It performs no writes and does not run configuration generation.
 
-For a 1440p profile in 2560×1600 mode, the added defaults block is:
+For a 1440p profile in 2560×1600 mode with the default console display, the installer adds this block.
 
 ```sh
 # BEGIN EVANGELION GRUB (managed; use install.sh --uninstall)
@@ -183,12 +183,15 @@ GRUB_TIMEOUT_STYLE="menu"
 # Process the current GRUB generators on every configuration refresh.
 if [ -n "${grub_mkconfig_dir-}" ]; then
   export EVANGELION_GRUB_SOURCE_DIR="$grub_mkconfig_dir"
+  export EVANGELION_BOOT_DISPLAY=console
   grub_mkconfig_dir='/var/lib/evangelion-grub/boot/grub.d'
 fi
 # END EVANGELION GRUB
 ```
 
-Prior assignments remain in place. The last managed assignments suppress early theme loading and request the visible menu; `/etc/grub.d/99_evangelion` then selects the theme after the exact mode initializes. The hook normally loads the distro's Unicode font and the profile's PF2 fonts from disk. Keep the distro's Unicode font installed for the console and editor. Fedora with Secure Boot uses fonts embedded in the EFI image. [Fedora Secure Boot fonts](#fedora-secure-boot-fonts)
+Choosing `--boot-display system` sets `EVANGELION_BOOT_DISPLAY=system`. Ayanami and SEELE also export `EVANGELION_NUMBERED_MENU=1` for row numbers.
+
+Prior assignments remain in place. The last managed assignments suppress early theme loading and request the visible menu. The `/etc/grub.d/99_evangelion` hook selects the theme after the exact mode initializes. It normally loads the distro's Unicode font and the profile's PF2 fonts from disk. Keep the distro's Unicode font installed for the console and editor. Fedora with Secure Boot uses fonts embedded in the EFI image. [Fedora Secure Boot fonts](#fedora-secure-boot-fonts)
 
 In `console` mode, the shared generator adds the handoff to generated boot entries during installation and later `grub-mkconfig` runs. In `system` mode, it preserves their boot commands and kernel arguments. It calls the original scripts in order and preserves their files. All themes inherit this behaviour through the installer. The console handoff does not require patched GRUB binaries or modules. Soryu separately includes a native module for its horizontal card menu.
 

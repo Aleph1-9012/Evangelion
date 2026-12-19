@@ -70,12 +70,12 @@ HELP
 catalog() {
     local theme profile i
     local -a jobs=() labels=()
-    local -A resources=()
+    local -A catalog_runtime=()
     CATALOG=()
     # Validate the profiles concurrently; each check reads and hashes its own files.
     for theme in "${THEMES[@]}"; do
         for profile in "${PROFILES[@]}"; do
-            (source_files "$theme" "$profile" resources) >/dev/null 2>&1 &
+            (source_files "$theme" "$profile" catalog_runtime) >/dev/null 2>&1 &
             jobs+=("$!"); labels+=("$theme $profile")
         done
     done
